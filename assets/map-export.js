@@ -62,7 +62,7 @@
     northArrowStyle: "classic", // classic 双环黑白指针 / compact 细箭头 / compass 八角罗盘 / cross 十字
     legendStyle: "card", // card 白底细框 / plain 无底无框 / swatch 左侧色条
     graticuleStyle: "solid", // solid / dashed / dotted / none
-    frameStyle: "double", // double 外粗内细 / single 单线
+    frameStyle: "single", // 默认单线（2026-12-08：double 的内细线常被误认为多余细线）/ single 单线 / double 外粗内细
   };
 
   var STYLE_ENUM = {
@@ -75,8 +75,8 @@
   var TEMPLATES = {
     paper: {
       label: "论文",
-      // 学术插图：衬线、双线图框、实线经纬网、双环黑白指北针、白底细框图例
-      style: { northArrowStyle: "classic", legendStyle: "card", graticuleStyle: "solid", frameStyle: "double" },
+      // 学术插图：衬线、单线图框（2026-12-08 去掉内细线）、实线经纬网、双环黑白指北针、白底细框图例
+      style: { northArrowStyle: "classic", legendStyle: "card", graticuleStyle: "solid", frameStyle: "single" },
       flags: { frame: true, frameLabels: "all", graticule: true, northArrow: true, scaleBar: true, legend: true },
     },
     report: {
@@ -541,6 +541,57 @@
   }
 
   /**
+   * 经纬度 → Web Mercator 米（EPSG:3857）。
+   * 出图画布用的是墨卡托投影（project/unproject 里的 latToY），
+   * 所以 WMS 的 bbox 也必须是 3857 米，服务端才会返回「同投影」的图。
+   * 踩过：用 EPSG:4326 度数 bbox 请求，服务端返回等距圆柱（Plate Carrée）图像，
+   *       直接 drawImage 铺到墨卡托画布上 → 纬度方向系统性偏移（中高纬尤甚）。
+   *       屏幕上的 Leaflet 瓦片是 3857 的，于是「屏幕对、出图偏」。
+   */
+  var MERC_R = 6378137;
+  function lngToMercX(lng) {
+    return (MERC_R * lng * Math.PI) / 180;
+  }
+  function latToMercY(lat) {
+    var s = Math.sin((clampLat(lat) * Math.PI) / 180);
+    return (MERC_R / 2) * Math.log((1 + s) / (1 - s));
+  }
+
+  /**
+   * 把 WMS 返回图里的「无数据纯白」染成柔和的缺测色（地学惯例：极区无测深）。
+   * GEBCO 在南北极高纬（约 ±70° 以外）没有水深数据，服务端返回纯白，
+   * 铺到论文图上就是两条刺眼的白边。这里把近白像素（R/G/B 均 >245）替换成
+   * --NODATA 浅灰，画布其他部分（图廓留白）不受影响。
+   * 只在检测到白像素时才走第二遍 putImageData，绝大多数底图零额外开销。
+   */
+  var NODATA_RGB = [226, 232, 229]; // #e2e8e5 柔和灰绿，表示「无测深数据」
+  function drawWmsImage(ctx, im, x, y, dw, dh) {
+    var sw = im.width || im.videoWidth;
+    var sh = im.height || im.videoHeight;
+    if (!sw || !sh) return;
+    x = Math.round(x); y = Math.round(y); dw = Math.round(dw); dh = Math.round(dh);
+    // 先用临时 canvas 取像素
+    var tmp = document.createElement("canvas");
+    tmp.width = sw; tmp.height = sh;
+    var tc = tmp.getContext("2d", { willReadFrequently: true });
+    tc.drawImage(im, 0, 0);
+    var data;
+    try { data = tc.getImageData(0, 0, sw, sh); } catch (e) { data = null; }
+    if (data) {
+      var px = data.data;
+      var found = false;
+      for (var i = 0; i < px.length; i += 4) {
+        if (px[i] > 245 && px[i + 1] > 245 && px[i + 2] > 245) {
+          px[i] = NODATA_RGB[0]; px[i + 1] = NODATA_RGB[1]; px[i + 2] = NODATA_RGB[2];
+          found = true;
+        }
+      }
+      if (found) tc.putImageData(data, 0, 0);
+    }
+    ctx.drawImage(tmp, x, y, dw, dh);
+  }
+
+  /**
    * WMS 出图的兜底：复用**屏幕上已经加载好的瓦片**。
    *
    * 为什么需要：GEBCO WMS 服务端本身就慢 —— 实测小 bbox(378×416) 就要 20s，
@@ -581,86 +632,184 @@
    * 失败/超时则回退复用屏幕瓦片（至少不比「你看到的」差）。
    * ⚠️ 必须自己拼全部参数：Leaflet 的 TileLayer.WMS 是按单瓦片 bbox 逐个请求的，
    *    它的 _url 只是服务地址，不含 GetMap 的必需参数。
-   * ⚠️ srs 必须与 bbox 单位一致：bbox 是**度数**，只能声明 EPSG:4326。
-   *    踩过：写 EPSG:3857 却是度数 bbox → 服务端当成米，落在原点一小块 →
-   *    回一张空白图，而 loadImage 是成功的（report 1/1，图里什么都没有）。
+   * ⚠️ srs/crs 必须与 bbox 单位、画布投影三者一致。出图画布是墨卡托，
+   *    bbox 就用 EPSG:3857 米 → 声明 EPSG:3857。
+   *    2026-12-08 踩坑记：旧版用 EPSG:4326 度数 bbox，服务端返回等距圆柱图，
+   *    铺到墨卡托画布上沿纬度系统性偏移（GEBCO 全球底图最明显）。
+   *    更早还踩过反向的坑：写 EPSG:3857 却是度数 bbox → 服务端当成米，
+   *    落在原点一小块 → 回一张空白图，而 loadImage 是成功的（report 1/1）。
+   *    结论：投影必须对，且 bbox 数值与声明的 CRS 严格同单位。
+   *
+   * ⚠️ 2026-12-08 二次修（跨反子午线大错位）：
+   *    unproject 出的经度是连续值，可能超出 ±180（如视野右边界 195°E）。
+   *    旧代码用 wrapToValidRange 把 195° 折回 -165° 再 swap，bbox 从
+   *    「-30°~195°(跨度225°)」被折叠成「-165°~-30°(跨度135°)」——
+   *    服务端返回西经大西洋那一段，铺到 225° 宽画布上整体错位+拉伸。
+   *    屏幕上正常是因为 Leaflet 瓦片按列号环绕取图，不走这个 wrap。
+   *
+   *    改成「连续米 bbox 不折叠」后又发现第二个坑：GEBCO 服务端只渲染
+   *    -180~180 的数据，bbox 超出 180° 的那部分（180~195）返回**空白带**。
+   *    正解 = 按世界副本**分段请求**：
+   *      视野经度跨越的每个 360° 世界各请求一张 GetMap（bbox 严格落在该
+   *      世界的 -180~180），再按 project 把每段画到画布对应 x 区间。
+   *      这与屏幕上瓦片环绕（drawXYZ 的 wrapped 列号）是同一套口径。
    */
-  function drawWMS(ctx, desc, o, w, h, opacity, onProgress) {
+  function drawWMS(ctx, desc, o, w, h, opacity, onProgress, fast) {
     var ows = desc.layer.options;
-    // 画布四角 → 经纬度（用同一个 project 反算，保证与矢量层完全对齐）
-    var nw = unproject(o, 0, 0);
-    var se = unproject(o, w, h);
-    // 屏幕 y 向下增大 → 纬度向南减小，故 nw 是西/北，se 是东/南
-    // ⚠️ 中心在 170°E 这类位置时，反算出的经度会超出 ±180（如 82..258）。
-    //    WMS 的 bbox 必须是法定半球范围，否则服务端直接报错。
-    //    实测：GEBCO 遇到 -180..180 之外的 bbox 返回的是错误 XML。
-    //    取 [-180,180] 内的那一段，并整体平移使视野尽量居中。
-    var minX = wrapToValidRange(nw.x);
-    var maxX = wrapToValidRange(se.x);
-    if (maxX < minX) {
-      var t = minX;
-      minX = maxX;
-      maxX = t;
-    }
-    var minY = se.y,
-      maxY = nw.y;
-
     var fmt = ows.format || "image/png";
-    // ⚠️ srs 必须与 bbox 单位一致。upCache 里 bbox 是**度数**（这里用
-    //    canvas 反算经纬度），所以只能声明 EPSG:4326。
-    //    踩过：写 EPSG:3857 却是度数 bbox → 服务端把它当成米，落在原点
-    //    附近一小块 → 回一张 3.7KB 的空白图，而 loadImage 是成功的
-    //    （report 显示 1/1，其实图里什么都没有）。
-    var params = [
-      "service=WMS",
-      "request=GetMap",
-      "version=" + (ows.version || "1.1.1"),
-      "layers=" + encodeURIComponent(ows.layers || ""),
-      "styles=" + encodeURIComponent(ows.styles || ""),
-      "srs=EPSG:4326",
-      "bbox=" + [minX, minY, maxX, maxY].join(","),
-      "width=" + Math.round(w),
-      "height=" + Math.round(h),
-      "format=" + fmt,
-      "transparent=" + (ows.transparent ? "true" : "false"),
-    ];
-    var url =
-      desc.url + (desc.url.indexOf("?") === -1 ? "?" : "&") + params.join("&");
+    var wmsVer = ows.version || "1.1.1";
+    var crsKey = wmsVer.indexOf("1.3") === 0 ? "crs" : "srs";
+
+    // 快速路径：直接用屏幕已加载瓦片拼图，零网络请求。
+    // GEBCO 这类 WMS 服务端 GetMap 要 20s+，而屏幕瓦片本来就在加载
+    // （3857 投影、crossOrigin 已就绪）。预览/快速出图走这里，秒出。
+    // 首次切底图时瓦片可能还没齐 → 先短等（最多 12s），等够就拼；不等就落 GetMap。
+    if (fast) {
+      return new Promise(function (resolve) {
+        var started = Date.now();
+        function tryFast() {
+          var fastR = drawWmsFromScreenTiles(desc.layer, ctx, o, w, h, o.worldW);
+          var tiles = desc.layer._tiles || {};
+          var keys = Object.keys(tiles);
+          var ready = 0;
+          keys.forEach(function (kk) {
+            var el = tiles[kk] && tiles[kk].el;
+            if (el && el.complete && el.naturalWidth > 0) ready++;
+          });
+          var timedOut = Date.now() - started > 15000;
+          // 瓦片全齐 → 立即拼（最快，零洞）。
+          // 超时后就绪率 ≥80% → 也拼：缺的少量瓦片区域留背景色，
+          //   预览可接受（用户要的是快），且预览本身不用于正式发表。
+          // 超时且 <80%（如刚切底图、瓦片几乎没到）→ 落 GetMap 高清路径。
+          var ratio = keys.length ? ready / keys.length : 0;
+          if (ready >= keys.length || (timedOut && ratio >= 0.8)) {
+            resolve({
+              ok: fastR.ok, fail: 0, total: fastR.total,
+              usedScreenTiles: true, fast: true,
+              pendingTiles: keys.length - ready,
+            });
+            return;
+          }
+          if (timedOut) {
+            // 瓦片不齐，放弃快速模式 → 走 GetMap
+            resolve({ ok: 0, fail: 1, total: 1, pendingTiles: keys.length - ready });
+            return;
+          }
+          setTimeout(tryFast, 150);
+        }
+        tryFast();
+      }).then(function (r) {
+        if (r.ok > 0) return r;
+        // 屏幕瓦片一张都没有（极端）→ 落 GetMap（继续下面逻辑）。
+        // 用一个标记让后续代码知道这是 fast 回退。
+        fast = false;
+        return null;
+      }).then(function (r) {
+        if (r) return r;
+        return getMapRender();
+      });
+    }
+
+    // 高清路径：分段 GetMap（见下方 getMapRender）。
+    function getMapRender() {
+
+    // 纬度范围（全段一致）：画布上下边 → 纬度 → 3857 米。
+    // latToMercY 内部已 clamp 到 ±MAX_LAT，避免 tan 发散。
+    var north = unproject(o, w / 2, 0).y;
+    var south = unproject(o, w / 2, h).y;
+    var minY = latToMercY(south);
+    var maxY = latToMercY(north);
+
+    // 画布 x → 连续经度；连续经度 → 它所在世界的编号 k（经度 = lng + 360k 落回 [-180,180)）
+    function canvasToLngAt(px) {
+      return unproject(o, px, 0).x;
+    }
+    function worldIndexOf(lng) {
+      return Math.floor((lng + 180) / 360);
+    }
+    function canvasXOfLng(lng) {
+      // project 的 x：连续经度直接算（project 内部 normLng，但这里用连续值推画布位置）。
+      // 画布 x 与连续经度是线性关系：每 360° = o.worldW 像素。
+      return ((lng + 180) / 360) * o.worldW - o.shiftX;
+    }
+
+    var lngLeft = canvasToLngAt(0);
+    var lngRight = canvasToLngAt(w);
+    var kFrom = worldIndexOf(lngLeft);
+    var kTo = worldIndexOf(lngRight - 1e-9); // 右端点闭区间，避免多算一个空段
+
+    // 每段：[leftBound, rightBound] 为连续经度，clip 在 [k*360-180, k*360+180]
+    var segs = [];
+    for (var k = kFrom; k <= kTo; k++) {
+      var wb = k * 360 - 180; // 该世界左边界（连续经度）
+      var we = k * 360 + 180; // 右边界
+      var a = Math.max(lngLeft, wb);
+      var b = Math.min(lngRight, we);
+      if (!(b > a)) continue;
+      segs.push({ k: k, a: a, b: b });
+    }
+
+    if (!segs.length) return Promise.resolve({ ok: 0, fail: 1, total: 1, wmsFailed: true });
+
+    function screenFallback() {
+      var fromScreen = drawWmsFromScreenTiles(desc.layer, ctx, o, w, h, o.worldW);
+      if (fromScreen.ok > 0) {
+        return { ok: fromScreen.ok, fail: 0, total: fromScreen.total, usedScreenTiles: true, wmsFailed: false };
+      }
+      return { ok: 0, fail: 1, total: 1, wmsFailed: true };
+    }
 
     if (onProgress) onProgress(0.3);
-    // GEBCO 这类 WMS 服务端渲染就是慢（实测小图 20s、双倍 54s），
-    // 超时放到 120s，避免「好好的图被我们提前判死」
-    return loadImage(url, 120000).then(function (im) {
+    var jobs = segs.map(function (seg) {
+      // bbox 用该世界内的经度（a-360k, b-360k）转米，严格落在 [-20037508,20037508]
+      var minX = lngToMercX(seg.a - seg.k * 360);
+      var maxX = lngToMercX(seg.b - seg.k * 360);
+      // 目标像素宽：按该段在世界里占的经度比例 × 整段在画布上的宽度。
+      // 用画布 x 反推段的左右像素，保证与矢量层同口径。
+      var xL = canvasXOfLng(seg.a);
+      var xR = canvasXOfLng(seg.b);
+      var segPx = Math.max(1, Math.round(xR - xL));
+      var params = [
+        "service=WMS",
+        "request=GetMap",
+        "version=" + wmsVer,
+        "layers=" + encodeURIComponent(ows.layers || ""),
+        "styles=" + encodeURIComponent(ows.styles || ""),
+        crsKey + "=EPSG:3857",
+        "bbox=" + [minX, minY, maxX, maxY].join(","),
+        "width=" + segPx,
+        "height=" + Math.round(h),
+        "format=" + fmt,
+        "transparent=" + (ows.transparent ? "true" : "false"),
+      ];
+      var url = desc.url + (desc.url.indexOf("?") === -1 ? "?" : "&") + params.join("&");
+      return loadImage(url, 120000).then(function (im) {
+        return { im: im, xL: xL, segPx: segPx, url: url };
+      }).catch(function (e) {
+        return { im: null, err: e, xL: xL, segPx: segPx };
+      });
+    });
+
+    return Promise.all(jobs).then(function (loaded) {
       if (onProgress) onProgress(0.8);
-      if (!imgOk(im)) {
-        // 回退：复用屏幕已加载瓦片。至少能给出「你在地图上看到的」，
-        // 而不是一张空白图。
-        var worldW = o.worldW; // 画布上的世界宽（= worldSize × S）
-        var fromScreen = drawWmsFromScreenTiles(desc.layer, ctx, o, w, h, worldW);
-        if (fromScreen.ok > 0) {
-          return {
-            ok: fromScreen.ok,
-            fail: 0,
-            total: fromScreen.total,
-            usedScreenTiles: true,
-            wmsFailed: false,
-          };
-        }
-        return {
-          ok: 0,
-          fail: 1,
-          total: 1,
-          wmsFailed: true,
-          wmsUrl: url,
-          wmsErr: im && im.reason,
-        };
+      // 任一段失败 → 整幅回退屏幕瓦片（避免出现半幅空白）
+      for (var i = 0; i < loaded.length; i++) {
+        if (!imgOk(loaded[i].im)) return screenFallback();
       }
       ctx.save();
       ctx.globalAlpha = opacity == null ? 1 : opacity;
-      ctx.drawImage(im, 0, 0, w, h);
+      loaded.forEach(function (r) {
+        // 画布坐标里画：段宽用 segPx，位置用 xL（均相对内容区 0..w）
+        // 用 drawWmsImage：把 GEBCO 极区无数据的纯白染成浅灰，避免刺眼白边。
+        drawWmsImage(ctx, r.im, r.xL, 0, r.segPx, h);
+      });
       ctx.restore();
-      return { ok: 1, fail: 0, total: 1 };
+      return { ok: loaded.length, fail: 0, total: loaded.length };
     });
+    }
+
+    // 非 fast：直接走高清 GetMap；fast 路径上面已 return（仅瓦片全失败时才落到这里）。
+    return getMapRender();
   }
 
   /** 画布像素 → 经纬度（与 project 严格互逆） */
@@ -2971,9 +3120,14 @@
             });
         }
         if (desc.kind === "wms") {
-          return drawWMS(ctx, desc, o, VW, VH, opts.baseOpacity, onProgress).then(function (r) {
+          return drawWMS(ctx, desc, o, VW, VH, opts.baseOpacity, onProgress, opts.fast).then(function (r) {
             report.base = r;
-            if (r.usedScreenTiles)
+            if (r.fast) {
+              // 快速模式：用屏幕瓦片是主动选择，不算降级，但说清楚分辨率
+              report.warnings.push(
+                "快速模式：底图复用屏幕已加载瓦片（分辨率等同当前视图，非高 DPI 重绘）",
+              );
+            } else if (r.usedScreenTiles)
               report.warnings.push(
                 "WMS 服务响应慢，已改用屏幕已加载瓦片拼图（分辨率等同当前视图）",
               );

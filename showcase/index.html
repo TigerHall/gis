@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OGV 讲解站 · 架构总览</title>
+<meta name="description" content="海底地质一张图功能讲解站：整合 blog 视频与 docs 文档，每个功能页按需加载自身 JS 模块，供功能介绍、软著与专利界面取证使用。" />
+<link rel="icon" href="../assets/images/icon.svg" type="image/svg+xml" />
+<script src="assets/js/theme-boot.js"></script>
+<link rel="stylesheet" href="assets/css/tokens.css" />
+<link rel="stylesheet" href="assets/css/site.css" />
+<script defer src="assets/js/shell.js"></script>
+</head>
+<body data-page="index">
+
+<div data-site-header></div>
+
+<main>
+  <!-- ============ Hero ============ -->
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <div class="kicker">OCEAN GEOVIEW · SHOWCASE ARCHITECTURE</div>
+        <h1>一个功能，<br>一个页面，只加载它自己</h1>
+        <p class="lede">
+          讲解站把散落的 <b>blog 视频</b>与 <b>docs 文档</b>整合成一条主线：
+          每个功能有独立的可运行页面，页面只链入该功能真正需要的 JS 模块——
+          出图页就调出图引擎，不碰 AI、不碰 3D、不碰点位加载器。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn--primary" href="export.html">看成图讲解页 →</a>
+          <a class="btn" href="#arch">看架构</a>
+          <a class="btn btn--ghost" href="#modules">功能清单</a>
+        </div>
+        <div class="hero-badges">
+          <span class="chip">按需加载</span>
+          <span class="chip">零大型组件</span>
+          <span class="chip chip--quiet">软著 / 专利可用</span>
+          <span class="chip chip--quiet">docs 原样保留</span>
+        </div>
+      </div>
+      <div class="tree" aria-label="架构示意">
+        <div><span class="t-dim">showcase/</span></div>
+        <div>├─ <span class="t-brand">index.html</span>   <span class="t-dim">← 你在这里（架构总览 + 模块目录）</span></div>
+        <div>├─ <span class="t-key">export.html</span>   <span class="t-dim">← 出图讲解（可现场出图）</span></div>
+        <div>├─ <span class="t-dim">basemap.html</span>  <span class="t-dim">…规划中</span></div>
+        <div>├─ <span class="t-dim">assets/</span></div>
+        <div>│&nbsp;&nbsp;├─ tokens.css · site.css</div>
+        <div>│&nbsp;&nbsp;└─ shell.js <span class="t-dim">（主题 + 顶栏，唯一公共脚本）</span></div>
+        <div>└─ <span class="t-dim">data/modules.json</span> <span class="t-dim">← 加功能只改这里</span></div>
+        <div>&nbsp;</div>
+        <div><span class="t-dim">../</span></div>
+        <div>├─ <span class="t-key">assets/map-export.js</span> <span class="t-dim">（被 export.html 直接链入）</span></div>
+        <div>├─ <span class="t-dim">docs/</span> <span class="t-dim">（HTML 原样保留，不动）</span></div>
+        <div>└─ <span class="t-dim">blog/</span> <span class="t-dim">（视频台账，可重构）</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 为什么要这样 ============ -->
+  <section class="section section--tint">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>为什么这样拆</h2>
+        <p>三件事要同时成立：介绍功能要直观、申请软著/专利要有独立界面证据、旧资料不能丢。</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="ic">🧩</div>
+          <h3>功能演示 = 真调用</h3>
+          <p>讲解页不是截图，而是现场调用生产用的模块。出图页直接引 <code>map-export.js</code>，按钮一点，真的出一张图。</p>
+        </div>
+        <div class="card">
+          <div class="ic">⚖️</div>
+          <h3>软著 / 专利界面</h3>
+          <p>每个功能独立成页，界面边界清晰、模块名与调用关系可截图取证。专利所需的「方法步骤」也能在页面里逐条演示。</p>
+        </div>
+        <div class="card">
+          <div class="ic">📚</div>
+          <h3>旧资料不删</h3>
+          <p><code>docs/</code> 的 HTML 原样保留；<code>blog/</code> 的视频台账作为内容源。讲解站只做统一入口，不做破坏性迁移。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 架构分层 ============ -->
+  <section class="section" id="arch">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>架构分层</h2>
+        <p>纵向三层：外壳（公共）→ 功能页（独立）→ 生产模块（复用主站源码，不复制）。</p>
+      </div>
+      <div class="tree">
+<div><span class="t-key">① 外壳层</span>  <span class="t-dim">showcase/assets/ —— 每个页面都链，但只有 3 个小文件</span></div>
+<div>&nbsp;&nbsp;theme-boot.js  <span class="t-dim">同步主题，防闪白</span></div>
+<div>&nbsp;&nbsp;tokens.css     <span class="t-dim">设计令牌，与主站同色 #99cc99</span></div>
+<div>&nbsp;&nbsp;site.css       <span class="t-dim">版式 + 演示区组件</span></div>
+<div>&nbsp;&nbsp;shell.js       <span class="t-dim">顶栏 / 页脚 / 主题切换</span></div>
+<div>&nbsp;</div>
+<div><span class="t-key">② 功能页层</span>  <span class="t-dim">一功能一 HTML，依赖各自声明，互不知晓</span></div>
+<div>&nbsp;&nbsp;export.html → 只链 leaflet + geo-config + geo-utils + map-export</div>
+<div>&nbsp;&nbsp;<span class="t-dim">（不链 app.js / ai-chat.js / cesium / geojsonloader）</span></div>
+<div>&nbsp;</div>
+<div><span class="t-key">③ 生产模块层</span>  <span class="t-dim">../assets/ 下的真实源码，讲解页直接引用，改一处两边同步</span></div>
+<div>&nbsp;&nbsp;map-export.js · basemap-manager.js · pointdrop.js …</div>
+      </div>
+      <div class="note" style="margin-top:20px">
+        <b>关键约束：</b>功能页只链「需要的组件」。任何功能页都不得引入 <code>app.js</code> 这类总控脚本——
+        它是全功能装配器，一旦引入就等于把整个平台拖进来，违背「独立界面」的初衷。
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 模块清单 ============ -->
+  <section class="section section--tint" id="modules">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>功能讲解页清单</h2>
+        <p>由 <code>data/modules.json</code> 驱动。点「打开」进入独立讲解页；规划中的页只登记依赖，不建空壳。</p>
+      </div>
+      <div class="mod-list" id="modList">
+        <div class="empty" style="color:var(--dim-2)">正在读取模块清单…（需通过 HTTP 访问）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 软著/专利 ============ -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>知识产权取证对照</h2>
+        <p>每个功能页对应一个可登记的软著名称或一个专利方法点，界面即证据。</p>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>功能页</th><th>软著 / 专利定位</th><th>界面证据</th><th>状态</th></tr></thead>
+        <tbody id="ipRows">
+          <tr><td colspan="4" style="color:var(--dim-2)">读取中…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 如何新增 ============ -->
+  <section class="section section--tint">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>如何新增一个讲解页</h2>
+        <p>四步，不动现有页面。</p>
+      </div>
+      <ol class="steps">
+        <li><b>建页面</b>：<code>showcase/&lt;功能&gt;.html</code>，链 4 个外壳文件 + 该功能独有的生产模块。</li>
+        <li><b>只链所需</b>：从总控脚本里挑出这个功能的引擎文件，绝不整包引入 <code>app.js</code>。</li>
+        <li><b>登记</b>：在 <code>data/modules.json</code> 加一条，写明 deps / avoided / ip。</li>
+        <li><b>接入</b>：在 <code>shell.js</code> 的 NAV 数组加一个导航项；总览页与页脚自动出现。</li>
+      </ol>
+      <div class="note" style="margin-top:22px">
+        <b>内容来源：</b>讲解页文案全部新写、针对演示优化；需要扩展阅读时，页脚已有 <code>docs/features.html</code>
+        与 <code>blog/</code> 的入口，保持旧资料可用而不搬动。
+      </div>
+    </div>
+  </section>
+</main>
+
+<div data-site-footer></div>
+
+<script defer>
+(function () {
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  fetch("data/modules.json").then(function (r) { return r.json(); }).then(function (d) {
+    var mods = d.modules || [];
+    var list = document.getElementById("modList");
+    var rows = document.getElementById("ipRows");
+    if (list) {
+      list.innerHTML = mods.map(function (m) {
+        var deps = (m.deps || []).map(function (x) { return "<code>" + esc(x) + "</code>"; }).join(" ");
+        var go = m.page
+          ? '<a class="btn btn--primary btn--sm" href="' + esc(m.page) + '">打开 →</a>'
+          : '<span class="chip chip--quiet">规划中</span>';
+        return '<div class="mod-item">' +
+          '<div class="mod-ico">' + esc(m.icon) + "</div>" +
+          "<div><h3>" + esc(m.name) + "</h3><p>" + esc(m.desc) + "</p>" +
+          '<p style="margin-top:8px">' + deps + "</p></div>" +
+          '<div class="mod-go">' + go + '<span class="mono">' + esc(m.id) + "</span></div>" +
+          "</div>";
+      }).join("");
+    }
+    if (rows) {
+      rows.innerHTML = mods.map(function (m) {
+        var st = m.state === "ready" ? '<span class="chip">可演示</span>' : '<span class="chip chip--quiet">规划</span>';
+        return "<tr><td><b>" + esc(m.name) + "</b></td><td>" + esc(m.ip) + "</td>" +
+          '<td class="mono">' + esc(m.page || "—") + "</td><td>" + st + "</td></tr>";
+      }).join("");
+    }
+  }).catch(function () {
+    var list = document.getElementById("modList");
+    if (list) list.innerHTML = '<div class="note">模块清单读取失败：请通过 HTTP 服务访问（如 <code>python -m http.server</code>），不要用 file:// 直接打开。</div>';
+  });
+})();
+</script>
+</body>
+</html>

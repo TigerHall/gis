@@ -1,0 +1,78 @@
+/* showcase/tokens.css —— 讲解站设计令牌（新写精简版）
+   与主站同源：品牌 #99cc99，文字用 --brand-ink 保证 WCAG AA。
+   切换：<html data-theme="light|dark">。与 blog 的 theme-boot 同 key。 */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --brand: #99cc99;
+  --brand-ink: #3a743a;
+  --brand-soft: #e9f4e9;
+  --brand-line: #a8cca8;
+  --on-brand: #0e2111;
+  --bg: #ffffff;
+  --surface: #f7faf7;
+  --surface-2: #ffffff;
+  --surface-3: #f1f7f1;
+  --line: #e3ebe3;
+  --line-strong: #cbd9cb;
+  --ink: #16211a;
+  --dim: #4c5d50;
+  --dim-2: #5c6e60;
+  --code-bg: #f2f6f2;
+  --scrim: rgba(9, 20, 12, .62);
+  --shadow-card: 0 8px 24px rgba(16, 33, 26, .08);
+  --shadow-hero: 0 24px 60px -20px rgba(16, 33, 26, .18);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand-ink);
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-6: 24px; --sp-8: 32px; --sp-12: 48px; --sp-16: 64px;
+  --r-card: 14px; --r-ctrl: 10px; --r-badge: 6px; --r-pill: 999px;
+  --wrap: 1160px; --header-h: 60px;
+  --ff: "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+  --ff-mono: ui-monospace, "Geist Mono", "Cascadia Mono", Consolas, monospace;
+  --fs-h1: 42px; --lh-h1: 54px;
+  --fs-h2: 27px; --lh-h2: 37px;
+  --fs-h3: 16px; --lh-h3: 25px;
+  --fs-body: 14px; --lh-body: 23px;
+  --fs-cap: 11.5px; --lh-cap: 17px;
+  --ease: cubic-bezier(.22, .61, .36, 1);
+  --dur-theme: 180ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --brand: #99cc99;
+  --brand-ink: #99cc99;
+  --brand-soft: #1c3022;
+  --brand-line: #4c8455;
+  --on-brand: #0b110d;
+  --bg: #0b110d;
+  --surface: #0f1711;
+  --surface-2: #141c16;
+  --surface-3: #1b261e;
+  --line: #25362a;
+  --line-strong: #35513c;
+  --ink: #eaf2ea;
+  --dim: #a3b7a6;
+  --dim-2: #788c7c;
+  --code-bg: #141c16;
+  --scrim: rgba(3, 8, 5, .78);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, .36);
+  --shadow-hero: 0 24px 60px -20px rgba(0, 0, 0, .6);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand);
+}
+
+html[data-theme] body,
+html[data-theme] .site-header,
+html[data-theme] .card,
+html[data-theme] .btn {
+  transition: background-color var(--dur-theme) var(--ease),
+              border-color var(--dur-theme) var(--ease),
+              color var(--dur-theme) var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

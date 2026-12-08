@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>论文级出图 · OGV 功能讲解</title>
+<meta name="description" content="出图功能独立讲解页：只链入 leaflet、geo-config、basemap-manager、map-export，现场演示按纸面毫米与 DPI 出一张可直接进论文的地图。" />
+
+<!-- ===== 外壳（4 个公共文件）===== -->
+<script src="assets/js/theme-boot.js"></script>
+<link rel="stylesheet" href="assets/css/tokens.css" />
+<link rel="stylesheet" href="assets/css/site.css" />
+<script defer src="assets/js/shell.js"></script>
+
+<!-- ===== 本功能所需的最小依赖（样式在 head，脚本在 body 末尾按序加载）=====
+     出图要识别底图并读取瓦片，所以需要 leaflet + 配置 + 底图引擎 + 出图引擎。
+     刻意不链：app.js / ai-chat.js / cesium-viewer.js / geojsonloader.js / pointdrop.js。 -->
+<link rel="stylesheet" href="../assets/leaflet.css" />
+<link rel="stylesheet" href="../assets/map-export.css" />
+</head>
+<body data-page="export">
+
+<div data-site-header></div>
+
+<main>
+  <!-- Hero -->
+  <section class="hero" style="padding:48px 0 40px">
+    <div class="wrap">
+      <div>
+        <div class="kicker">FEATURE 01 · 论文级出图引擎</div>
+        <h1 style="font-size:36px;line-height:46px">按纸面出图，<br>不是截屏</h1>
+        <p class="lede" style="font-size:14px">
+          出图不截屏：按你填的<b>纸面宽度 + DPI</b>反算缩放级别，重新向瓦片服务要图，
+          再把图廓、指北针、图例、经纬网按印刷单位画上去。出来的图直接进论文，不用再拼一遍。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn--primary" href="#demo">现场出一张 →</a>
+          <a class="btn" href="#deps">依赖清单</a>
+          <a class="btn btn--ghost" href="#method">实现要点</a>
+        </div>
+      </div>
+      <div class="note">
+        <b>本页只加载 4 类依赖：</b>外壳（tokens/site/shell/theme-boot）+ Leaflet + 配置 + 底图引擎 + 出图引擎。
+        没有总控 <code>app.js</code>，没有 AI、没有 3D、没有点位加载器——页面里的每一行脚本都为「出图」服务。
+      </div>
+    </div>
+  </section>
+
+  <!-- 演示区 -->
+  <section class="section" id="demo">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>现场演示</h2>
+        <p>拖动地图选好范围，调参数，点「生成出图预览」。这是生产用的 <code>map-export.js</code> 在真实运行。</p>
+      </div>
+
+      <div class="demo-layout">
+        <!-- 参数面板 -->
+        <aside class="demo-panel">
+          <h3>出图参数</h3>
+          <div class="field">
+            <label for="fPaper">纸面宽度（mm）</label>
+            <input type="number" id="fPaper" value="170" min="60" max="400" step="10" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="fDpi">DPI</label>
+              <select id="fDpi">
+                <option value="150">150</option>
+                <option value="300" selected>300</option>
+                <option value="600">600</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fTpl">模板</label>
+              <select id="fTpl">
+                <option value="paper" selected>论文</option>
+                <option value="report">报告</option>
+                <option value="slide">汇报</option>
+              </select>
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" id="fFrame" checked /> 图框 + 刻度</label>
+          <label class="check"><input type="checkbox" id="fGrat" checked /> 经纬网</label>
+          <label class="check"><input type="checkbox" id="fNorth" /> 指北针</label>
+          <label class="check"><input type="checkbox" id="fScale" /> 比例尺</label>
+          <label class="check"><input type="checkbox" id="fLegend" /> 图例</label>
+          <button class="btn btn--primary" id="btnRender" style="width:100%;margin-top:8px">生成出图预览</button>
+          <p class="mono" id="status" style="margin:12px 0 0;color:var(--dim-2);font-size:11px">就绪</p>
+        </aside>
+
+        <!-- 舞台 -->
+        <div class="demo-stage">
+          <div class="stage-bar">
+            <span class="chip">① 选范围</span>
+            <span class="stage-bar" style="font-size:12px;color:var(--dim)">拖下面地图 →</span>
+            <span class="chip chip--quiet" style="margin-left:auto">② 调参数 → ③ 出图</span>
+          </div>
+          <div class="map-thumb" id="miniMap">
+            <div class="mapnote">地图加载中…（需 HTTP 环境）</div>
+          </div>
+          <div class="preview-box" id="previewBox" style="margin-top:16px">
+            <div class="mapnote">点「生成出图预览」后，成品会显示在这里</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 依赖清单 -->
+  <section class="section section--tint" id="deps">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>依赖清单 · 只链所需</h2>
+        <p>左侧是本页真正链入的文件，右侧是刻意排除的大组件。这就是「独立界面」的技术含义。</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="color:var(--brand-ink)">✓ 链入（出图必需）</h3>
+          <table class="tbl">
+            <thead><tr><th>文件</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">leaflet.js / .css</td><td>地图底座</td></tr>
+              <tr><td class="mono">geo-config.js</td><td>底图与纸面配置</td></tr>
+              <tr><td class="mono">geo-utils.js</td><td>统一存储层</td></tr>
+              <tr><td class="mono">esri-leaflet.js</td><td>底图引擎依赖</td></tr>
+              <tr><td class="mono">basemap-manager.js</td><td>识别并加载底图</td></tr>
+              <tr><td class="mono">map-export.js / .css</td><td>出图引擎（主角）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>✗ 未链入（与本页无关）</h3>
+          <table class="tbl">
+            <thead><tr><th>文件</th><th>为什么不要</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">app.js</td><td>全功能总控，链入等于拖进整个平台</td></tr>
+              <tr><td class="mono">ai-chat.js</td><td>对话与工具调用，出图用不到</td></tr>
+              <tr><td class="mono">cesium-viewer.js</td><td>3D 视图，出图走 2D</td></tr>
+              <tr><td class="mono">geojsonloader.js</td><td>十几个图层的懒加载器</td></tr>
+              <tr><td class="mono">pointdrop.js</td><td>投点转几何，独立成页</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 实现要点（专利/软著） -->
+  <section class="section" id="method">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>实现要点</h2>
+        <p>出图引擎的关键步骤，也是软著说明书与专利权利要求对应的技术点。</p>
+      </div>
+      <ol class="steps">
+        <li><b>尺寸反算缩放</b>：由纸面毫米与 DPI 算出目标像素，再反推需要的瓦片层级，保证「一张图覆盖的地面」与屏幕视野一致。</li>
+        <li><b>统一坐标系</b>：画布坐标 = 瓦片像素 × 缩放系数。底图瓦片、WMS、影像、矢量共用同一套口径。</li>
+        <li><b>投影一致</b>：WMS 的 bbox 用 EPSG:3857 米坐标，与墨卡托画布严格同投影——底图零偏移。</li>
+        <li><b>矢量重绘</b>：直接读 Leaflet 内部几何与样式，在目标画布按同比例重画，避免 DOM 快照在高 DPI 下发虚。</li>
+        <li><b>图面装饰</b>：图廓、刻度、经纬度标注、指北针、比例尺按印刷单位（pt）绘制，与底图内容区分离。</li>
+      </ol>
+      <div class="note" style="margin-top:22px">
+        <b>已修复的两个真实问题：</b>① GEBCO2024/2025 出图偏移——根因是 WMS 用 4326 等距圆柱 bbox 配墨卡托画布，改用 3857 米坐标解决；
+        ② 图框内多一圈细线——默认图框样式 double 会画内细线，默认改为单线 single。
+      </div>
+    </div>
+  </section>
+</main>
+
+<div data-site-footer></div>
+
+<!-- 本功能脚本按依赖顺序加载：leaflet → 配置 → 建 map → 底图引擎 → 出图引擎。
+     用同步 script 标签保证顺序，且此时 #miniMap 已在 DOM 中。 -->
+<script src="../assets/leaflet.js"></script>
+<script src="../assets/esri-leaflet.js"></script>
+<script src="../assets/geo-utils.js"></script>
+<script src="../assets/geo-config.js"></script>
+<script>
+  window.map = L.map("miniMap", {
+    center: [27, 122],
+    zoom: 5,
+    zoomSnap: 0,
+    zoomControl: true,
+    attributionControl: false,
+    preferCanvas: true,
+  });
+</script>
+<script src="../assets/basemap-manager.js"></script>
+<script src="../assets/map-export.js"></script>
+
+<script>
+(function () {
+  var btn = document.getElementById("btnRender");
+  var status = document.getElementById("status");
+  var preview = document.getElementById("previewBox");
+  if (!btn) return;
+
+  function v(id) { return document.getElementById(id); }
+  function setStatus(t) { if (status) status.textContent = t; }
+
+  // 等地图就绪后移除占位提示
+  function waitMap(cb, tries) {
+    tries = tries || 0;
+    if (window.map && window.map.getSize && window.map.getSize().x > 10) return cb();
+    if (tries > 100) return setStatus("地图未就绪，请通过 HTTP 访问");
+    setTimeout(function () { waitMap(cb, tries + 1); }, 100);
+  }
+
+  waitMap(function () {
+    setStatus("地图就绪 · 拖动选范围后出图");
+    var note = document.querySelector("#miniMap .mapnote");
+    if (note) note.remove();
+  });
+
+  btn.addEventListener("click", function () {
+    if (!window.MapExport) { setStatus("出图引擎未加载"); return; }
+    btn.disabled = true;
+    setStatus("正在出图…");
+    var opts = {
+      paperWidthMm: Number(v("fPaper").value) || 170,
+      dpi: Number(v("fDpi").value) || 300,
+      template: v("fTpl").value,
+      frame: v("fFrame").checked,
+      frameStyle: "single",
+      frameLabels: "all",
+      graticule: v("fGrat").checked,
+      northArrow: v("fNorth").checked,
+      scaleBar: v("fScale").checked,
+      legend: v("fLegend").checked,
+      includeBase: true,
+      includeVectors: false,
+      includeOverlays: false,
+      title: "OGV 出图讲解 · 示例",
+      attribution: false,
+      onProgress: function (p) { setStatus("正在出图… " + Math.round(p * 100) + "%"); },
+    };
+    window.MapExport.render(opts).then(function (res) {
+      var canvas = res && res.canvas;
+      var rep = res && res.report;
+      if (!canvas) { setStatus("出图失败：无画布"); btn.disabled = false; return; }
+      preview.innerHTML = "";
+      var img = document.createElement("img");
+      img.src = canvas.toDataURL("image/png");
+      img.alt = "出图预览";
+      preview.appendChild(img);
+      var ok = rep && rep.base ? rep.base.ok + "/" + rep.base.total : "—";
+      setStatus("完成 · 底图 " + ok + " · " + Math.round(rep.width) + "×" + Math.round(rep.height) + "px");
+      btn.disabled = false;
+    }).catch(function (e) {
+      setStatus("出图失败：" + (e && e.message || e));
+      btn.disabled = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -340,6 +340,7 @@
     { key: "videos", href: "videos.html", label: "功能视频" },
     { key: "log",    href: "log.html",    label: "更新日志" },
     { key: "notes",  href: "notes.html",  label: "技术笔记" },
+    { key: "showcase", href: "../showcase/index.html", label: "功能讲解" },
     { key: "about",  href: "about.html",  label: "关于" }
   ];
   class OgvSiteHeader extends HTMLElement {

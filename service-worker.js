@@ -1,11 +1,15 @@
 // 缓存名称（更新时修改，触发缓存重建）
-const CACHE_NAME = "v3.9.4";
+const CACHE_NAME = "v3.9.5";
 
 // blog/ 是独立站（项目介绍 / 功能视频库 / 更新日志），完全不归本 SW 管：
 // 不进预缓存、不做动态缓存、不用首页兜底。
 // 必须在这里拦，因为下面 fetch 里「同源 GET 一律动态缓存」会把成片 mp4
 // 也塞进 CacheStorage —— 一支 1080p 几分钟的视频就是几十 MB，浏览器配额会被直接吃满。
 const BLOG_PATH_RE = /\/blog(\/|$)/;
+
+// showcase/ 是功能讲解独立站（软著/专利界面取证用），与 blog 同理不归本 SW 管：
+// 既避免它的页面被离线兜底误跳到主站 index.html，也避免成图资源写进主应用缓存。
+const SHOWCASE_PATH_RE = /\/showcase(\/|$)/;
 
 // 全量预缓存：安装 PWA 后全部功能离线可用（后台静默执行，不阻塞页面）
 // 注意：assets/cesium/Cesium.js（4.9MB）故意不在此列 —— 它只在用户真正打开 3D 时
@@ -155,8 +159,9 @@ self.addEventListener("fetch", (event) => {
 
   const url = event.request.url;
 
-  // blog/ 独立站：完全绕开 SW（见文件头 BLOG_PATH_RE 的说明）
-  if (BLOG_PATH_RE.test(new URL(url).pathname)) return;
+  // blog/ 与 showcase/ 独立站：完全绕开 SW（见文件头的说明）
+  const pathname = new URL(url).pathname;
+  if (BLOG_PATH_RE.test(pathname) || SHOWCASE_PATH_RE.test(pathname)) return;
 
   // 跳过跨域请求
   if (!url.startsWith(self.location.origin)) return;

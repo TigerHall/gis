@@ -1,0 +1,60 @@
+{
+  "_doc": "讲解站模块注册表。新增一个功能讲解页 = 建一个 HTML + 在这里加一条记录；总览页自动渲染。deps 只列该页真正链入的 JS/CSS，体现「按需加载、不碰大型组件」。",
+  "modules": [
+    {
+      "id": "export",
+      "name": "论文级出图",
+      "icon": "🖼️",
+      "desc": "按纸面毫米 + DPI 反算 zoom，图廓/指北针/图例/经纬网齐备。bbox 与画布同用墨卡托投影，底图零偏移。",
+      "page": "export.html",
+      "deps": ["leaflet.js", "geo-config.js", "geo-utils.js", "map-export.js", "map-export.css"],
+      "avoided": ["app.js", "ai-chat.js", "cesium-viewer.js", "geojsonloader.js"],
+      "ip": "软著：地图出图引擎 V1.0 · 专利：一种地理底图与矢量要素投影一致的出图方法",
+      "state": "ready"
+    },
+    {
+      "id": "basemap",
+      "name": "多底图切换",
+      "icon": "🗺️",
+      "desc": "影像/矢量/地形/历史影像/无底图一键切换，含 GEBCO2024/2025 全球水深。",
+      "page": null,
+      "deps": ["leaflet.js", "geo-config.js", "basemap-manager.js"],
+      "avoided": ["ai-chat.js", "cesium-viewer.js"],
+      "ip": "软著：多源底图融合显示模块",
+      "state": "planned"
+    },
+    {
+      "id": "pointdrop",
+      "name": "坐标投点",
+      "icon": "📍",
+      "desc": "CSV / Excel / 带 GPS 照片导入，点集转线转面，长度面积自动算。",
+      "page": null,
+      "deps": ["leaflet.js", "geo-config.js", "pointdrop.js", "pointdrop.css"],
+      "avoided": ["cesium-viewer.js", "ai-chat.js"],
+      "ip": "软著：海量点位投点与几何转换模块",
+      "state": "planned"
+    },
+    {
+      "id": "polar",
+      "name": "极地视图",
+      "icon": "🧊",
+      "desc": "独立的极球面立体投影地图（EPSG:3413/3031），数据只渲染一份正本。",
+      "page": null,
+      "deps": ["leaflet.js", "proj4.js", "proj4leaflet.js", "geo-config.js", "Leaflet.PolarView.js"],
+      "avoided": ["app.js", "cesium-viewer.js"],
+      "ip": "软著：极地双投影视图模块",
+      "state": "planned"
+    },
+    {
+      "id": "ai",
+      "name": "自然语言问图",
+      "icon": "💬",
+      "desc": "一句话定位、开关图层、问答统计；工具调用闭环，绝不把整份属性喂给模型。",
+      "page": null,
+      "deps": ["leaflet.js", "geo-config.js", "ai-chat.js", "ai-chat.css"],
+      "avoided": ["cesium-viewer.js", "map-export.js"],
+      "ip": "软著：地理信息自然语言交互模块",
+      "state": "planned"
+    }
+  ]
+}

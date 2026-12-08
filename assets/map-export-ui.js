@@ -45,7 +45,7 @@
     northArrowStyle: "classic",
     legendStyle: "card",
     graticuleStyle: "solid",
-    frameStyle: "double",
+    frameStyle: "single", // 2026-12-08：默认单线，避免图框内多出一圈细线
     paperWidthMm: 170,
     paperHeightMm: 0, // 0 = 按地图宽高比自动
     dpi: 300, // 默认 300：150 打出来字和图例都发虚，论文/汇报基本都要 300 起
@@ -71,6 +71,7 @@
     format: "png",
     quality: 0.92,
     background: "#ffffff",
+    fastExport: false, // 2026-12-08：下载时复用屏幕瓦片快速出图（默认关=高清 GetMap）
   };
 
   var state = Object.assign({}, DEFAULTS);
@@ -80,7 +81,7 @@
   var pendingRender = false;
   var pendingSilent = false; // 排队中的那次是否静默（跟 pendingRender 配对）
   var fullBusy = false; // 正在出正式图 / 打印：预览让路，别抢 canvas 内存
-  var STATE_VERSION = 2; // 存储结构版本（用于把老的 150dpi 一次性迁到 300）
+  var STATE_VERSION = 3; // 存储结构版本：v2→v3 把图框内细线(double)一次性改成单线
 
   // ========== 构建 DOM ==========
   function buildUI() {
@@ -192,6 +193,7 @@
       '  <label class="mep-chk"><input type="checkbox" data-k="includeOverlays"><span>覆盖层（境界线 / 地名标注）</span></label>',
       '  <label class="mep-chk"><input type="checkbox" data-k="legend"><span>图例</span></label>',
       '  <label class="mep-chk"><input type="checkbox" data-k="labels"><span>要素标签</span></label>',
+      '  <label class="mep-chk" title="WMS 底图（GEBCO 等）高清重绘需 20 秒以上；勾选后复用屏幕已加载瓦片，秒出但底图分辨率等同当前视图"><input type="checkbox" data-k="fastExport"><span>快速出图（复用屏幕瓦片，秒出）</span></label>',
       "</section>",
 
       // —— 图面装饰（论文样式的图框默认开）——
@@ -554,9 +556,12 @@
     }, ms || 420);
   }
 
-  function buildOpts(aspectFromPreview) {
+  function buildOpts(aspectFromPreview, forceFast) {
     var px = paperPx();
     return {
+      // 2026-12-08：预览强制 fast（秒出，屏幕瓦片）；下载听 state.fastExport。
+      // WMS 高清 GetMap 要 20s+，不该让每次调参数都卡住预览。
+      fast: forceFast === true ? true : !!state.fastExport,
       // 新引擎按「纸面+dpi」自己反算 zoom，这里只给目标像素
       width: px.w,
       height: px.h,
@@ -618,9 +623,11 @@
     if (meta && !silent) meta.textContent = "渲染中…";
     updateHint();
 
-    EXPORT.prepare(9000)
+    // 预览不调 EXPORT.prepare：fast 模式内部已高效等瓦片（有就绪就拼、不全最多等12s），
+    // 比 waitForMapReady 固定轮询更快，也避免卡满超时。
+    Promise.resolve()
       .then(function () {
-        var opts = buildOpts();
+        var opts = buildOpts(false, true); // 预览强制 fast：复用屏幕瓦片，零网络、秒出
         // 预览缩略：装进 420×200 的盒子（竖版整页 210×297 按比例会到 594px 高，
         // 渲染纯属浪费，且超过 CSS 上限也显示不出来）。
         // 注意：缩略**不影响构图** —— 引擎的 zoom 反算保证「任何宽度都覆盖
@@ -799,9 +806,12 @@
         Object.keys(DEFAULTS).forEach(function (k) {
           if (saved[k] !== undefined) state[k] = saved[k];
         });
-        // v1 → v2 迁移：老版本默认 150dpi（打出来发虚），只迁「没自己调过」的
+        // 老版本迁移：只迁「还停在旧默认值」的，不覆盖用户主动选过的组合
         if (!saved._v || Number(saved._v) < STATE_VERSION) {
+          // v1 → v2：老版本默认 150dpi（打出来发虚）
           if (Number(state.dpi) <= 150) state.dpi = DEFAULTS.dpi;
+          // v2 → v3：老默认图框 double 会多画一圈内细线，默认改成 single
+          if (state.frameStyle === "double") state.frameStyle = DEFAULTS.frameStyle;
         }
       }
     }
