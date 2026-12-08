@@ -738,7 +738,11 @@
     var kFrom = worldIndexOf(lngLeft);
     var kTo = worldIndexOf(lngRight - 1e-9); // 右端点闭区间，避免多算一个空段
 
-    // 每段：[leftBound, rightBound] 为连续经度，clip 在 [k*360-180, k*360+180]
+    // 每段：[leftBound, rightBound] 为连续经度，clip 在 [k*360-180, k*360+180]。
+    // ⚠️ 2026-12-08 三次修：GEBCO 对超宽 bbox（>150°）渲染极慢甚至超时，
+    //    GetMap 失败→回退屏幕瓦片→屏幕瓦片有空白片→图上出现白色竖带。
+    //    所以除按世界切段外，再按 MAX_SEG_DEG(60°) 细分：每段请求小、快、稳定。
+    var MAX_SEG_DEG = 60;
     var segs = [];
     for (var k = kFrom; k <= kTo; k++) {
       var wb = k * 360 - 180; // 该世界左边界（连续经度）
@@ -746,7 +750,11 @@
       var a = Math.max(lngLeft, wb);
       var b = Math.min(lngRight, we);
       if (!(b > a)) continue;
-      segs.push({ k: k, a: a, b: b });
+      // 把 [a,b] 再切成 ≤MAX_SEG_DEG 的小段
+      for (var sa = a; sa < b - 1e-9; sa += MAX_SEG_DEG) {
+        var sb = Math.min(sa + MAX_SEG_DEG, b);
+        segs.push({ k: k, a: sa, b: sb });
+      }
     }
 
     if (!segs.length) return Promise.resolve({ ok: 0, fail: 1, total: 1, wmsFailed: true });
