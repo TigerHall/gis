@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>笔记 · 海底地质一张图</title>
+<link rel="icon" href="../assets/images/icon.svg" type="image/svg+xml" />
+<script src="assets/js/theme-boot.js"></script>
+<link rel="stylesheet" href="assets/css/tokens.css" />
+<link rel="stylesheet" href="assets/css/site.css" />
+<link rel="stylesheet" href="assets/vendor/github.min.css" />
+<script defer src="assets/js/ogv.js"></script>
+</head>
+<body data-page="notes">
+
+<ogv-site-header></ogv-site-header>
+
+<main>
+  <section class="section section--flush">
+    <div class="wrap">
+      <p style="margin:0 0 22px"><a href="notes.html">← 返回笔记列表</a></p>
+      <article class="prose" id="content"><div class="empty">正在读取…</div></article>
+    </div>
+  </section>
+</main>
+
+<ogv-site-footer></ogv-site-footer>
+
+<script defer src="assets/vendor/marked.min.js"></script>
+<script defer src="assets/vendor/purify.min.js"></script>
+<script defer src="assets/vendor/highlight.min.js"></script>
+<script defer>
+window.addEventListener("DOMContentLoaded", function () {
+  var el = document.getElementById("content");
+  var id = new URLSearchParams(location.search).get("id") || "";
+  if (!id) { el.innerHTML = '<div class="empty">没有指定笔记。</div>'; return; }
+  var base = "notes/" + encodeURIComponent(id).replace(/%2F/g, "/") + ".md";
+
+  fetch("data/notes.json", { cache: "no-cache" })
+    .then(function (r) { return r.json(); })
+    .then(function (list) {
+      var meta = list.filter(function (n) { return n.id === id; })[0];
+      document.title = (meta ? meta.title + " · " : "") + "海底地质一张图";
+      return fetch(meta ? meta.file : base, { cache: "no-cache" });
+    })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    .then(function (md) {
+      var html = window.marked ? marked.parse(md) : "<pre>" + md.replace(/[&<>]/g, "") + "</pre>";
+      if (window.DOMPurify) html = DOMPurify.sanitize(html);
+      el.innerHTML = html;
+      if (window.hljs) {
+        el.querySelectorAll("pre code").forEach(function (b) { try { hljs.highlightElement(b); } catch (e) {} });
+      }
+    })
+    .catch(function (e) {
+      el.innerHTML = '<div class="empty">笔记读取失败（' + e.message + "）。本地请用 HTTP 打开。</div>";
+    });
+});
+</script>
+</body>
+</html>

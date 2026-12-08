@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>功能视频 · 海底地质一张图</title>
+<meta name="description" content="海底地质一张图的功能讲解视频库：按系列分类，每集只讲一件事。HTML 翻页稿、SVG 动效、内嵌视频与 HTML5 播放组件。" />
+<link rel="icon" href="../assets/images/icon.svg" type="image/svg+xml" />
+<script src="assets/js/theme-boot.js"></script>
+<link rel="stylesheet" href="assets/css/tokens.css" />
+<link rel="stylesheet" href="assets/css/site.css" />
+<script defer src="assets/js/ogv.js"></script>
+</head>
+<body data-page="videos">
+
+<ogv-site-header></ogv-site-header>
+
+<main>
+  <section class="section section--flush section--tint">
+    <div class="wrap">
+      <ogv-section-head title="功能视频" desc="按系列持续追加，一条记录 = 一行；新增视频只改 data/episodes.json"></ogv-section-head>
+      <p style="margin:-12px 0 26px;color:var(--dim);max-width:70ch;font-size:14px">
+        每集一个功能、一个坑。标题说清是什么，一句话说清看完能做什么，
+        「对应功能」把视频挂回平台的具体章节。想看的功能还没上线？先按系列找找，或者去 GitHub 提一句。
+      </p>
+      <ogv-video-list src="data/episodes.json" filters="1" hint="1"></ogv-video-list>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <ogv-section-head title="呈现形式" desc="以 HTML 讲解稿为主，纯视频文件很少；同一张列表、同一个弹窗，用徽标区分"></ogv-section-head>
+      <div class="grid-2">
+        <div class="card">
+          <div class="ic"><ogv-icon name="slides" style="width:24px;height:24px"></ogv-icon></div>
+          <h3>HTML 讲解稿 · 帧语工坊（主力形态）</h3>
+          <p>配音是唯一时钟、画面是时间的函数：念到哪演到哪，片头/正文/片尾全用 HTML + SVG 动效。自带字幕、进度条、横竖切换，黑白双主题随站点自动换色。</p>
+          <p style="margin-top:8px;font-family:var(--ff-mono);font-size:11.5px;color:var(--brand-ink)">format: deck · media/ep000/deck.html · 相对链接</p>
+        </div>
+        <div class="card">
+          <div class="ic"><ogv-icon name="slides" style="width:24px;height:24px"></ogv-icon></div>
+          <h3>HTML 翻页 · PPT 风格切换</h3>
+          <p>适合概念讲解、流程拆解、章节式教程。每个 section 一屏，左右键 / 按钮 / 进度点翻页；画面是内嵌 SVG 矢量动画。</p>
+          <p style="margin-top:8px;font-family:var(--ff-mono);font-size:11.5px;color:var(--brand-ink)">format: slides · src: .html</p>
+        </div>
+        <div class="card">
+          <div class="ic"><ogv-icon name="pulse" style="width:24px;height:24px"></ogv-icon></div>
+          <h3>SVG 动效 · 路径描绘 / 形变</h3>
+          <p>适合讲原理：等深线怎么画出来、点怎么连成线、投影怎么变形。纯矢量，缩放不糊，颜色随主题自动换。</p>
+          <p style="margin-top:8px;font-family:var(--ff-mono);font-size:11.5px;color:var(--brand-ink)">format: svg · stroke-dashoffset + @keyframes</p>
+        </div>
+        <div class="card">
+          <div class="ic"><ogv-icon name="video" style="width:24px;height:24px"></ogv-icon></div>
+          <h3>内嵌 video · 录屏与实拍</h3>
+          <p>适合真实操作录屏、软件界面演示。用浏览器原生 &lt;video controls playsinline&gt;，字幕走 &lt;track&gt;，关闭弹窗即暂停。</p>
+          <p style="margin-top:8px;font-family:var(--ff-mono);font-size:11.5px;color:var(--brand-ink)">format: video · src: .mp4 / .webm</p>
+        </div>
+        <div class="card">
+          <div class="ic"><ogv-icon name="player" style="width:24px;height:24px"></ogv-icon></div>
+          <h3>HTML5 播放组件 · 章节 / 字幕 / 倍速</h3>
+          <p>适合长教程：自定义章节跳转、倍速、字幕轨道与配套讲义链接，比原生 controls 更好用。</p>
+          <p style="margin-top:8px;font-family:var(--ff-mono);font-size:11.5px;color:var(--brand-ink)">format: player · chapters[] / srt / rate</p>
+        </div>
+        <div class="card">
+          <div class="ic"><ogv-icon name="pulse" style="width:24px;height:24px"></ogv-icon></div>
+          <h3>音画卡点 · 配乐与动效同源</h3>
+          <p>BGM 与配音并列成轨，场景起点给重音、每句起点给轻 tick，配音区间自动避让压低。默认用 Web Audio 代码合成，免版权、随黑白主题换音色。</p>
+          <p style="margin-top:8px;font-family:var(--ff-mono);font-size:11.5px;color:var(--brand-ink)">voice-data.bgm · bpm / duck / bed</p>
+        </div>
+      </div>
+      <p style="margin:18px 0 0;font-size:12.5px;color:var(--dim-2)">
+        形态样板在 <code style="font-family:var(--ff-mono)">assets/media/</code>，正式讲解稿在 <code style="font-family:var(--ff-mono)">media/ep000/</code>：复制模板 → 换内容 → 在台账加一条记录即可上线。
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <ogv-section-head title="系列地图" desc="当前两个系列 + 一个预留位；加系列只改 JSON"></ogv-section-head>
+      <div class="grid-3" id="roadmap"><div class="empty">正在读取系列…</div></div>
+    </div>
+  </section>
+</main>
+
+<ogv-site-footer></ogv-site-footer>
+<ogv-player></ogv-player>
+
+<script defer>
+/* 系列地图：直接复用组件库的数据层，不写第二份解析逻辑 */
+window.addEventListener("DOMContentLoaded", function () {
+  OGV.loadEpisodes("data/episodes.json").then(function (d) {
+    var box = document.getElementById("roadmap");
+    var pub = {};
+    d.episodes.forEach(function (e) {
+      if (e.state === "published" && e.src) pub[e.series] = (pub[e.series] || 0) + 1;
+    });
+    box.innerHTML = d.series.map(function (s) {
+      var n = pub[s.id] || 0;
+      var badge = n ? "已上线 " + n + " 集" : "制作中 / 预留位";
+      return '<div class="card"><div class="ic" style="font-family:var(--ff-mono);font-size:12px;letter-spacing:.08em">' +
+        OGV.esc(s.id) + "</div><h3>" + OGV.esc(s.name) + "</h3><p>" + OGV.esc(s.desc || "") +
+        '</p><span class="tag">' + OGV.esc(badge) + (s.planned ? " · 规划 " + s.planned + " 集" : "") + "</span></div>";
+    }).join("");
+  }).catch(function () {
+    document.getElementById("roadmap").innerHTML = '<div class="empty">系列读取失败（需 HTTP 环境）。</div>';
+  });
+});
+</script>
+</body>
+</html>

@@ -1,62 +1,83 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>关于 · 地脉</title>
-  <link rel="stylesheet" href="assets/css/style.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>关于 · 海底地质一张图</title>
+<meta name="description" content="海底地质一张图是什么、数据从哪来、视频是怎么做的、作者与备案信息。" />
+<link rel="icon" href="../assets/images/icon.svg" type="image/svg+xml" />
+<script src="assets/js/theme-boot.js"></script>
+<link rel="stylesheet" href="assets/css/tokens.css" />
+<link rel="stylesheet" href="assets/css/site.css" />
+<script defer src="assets/js/ogv.js"></script>
 </head>
-<body>
-  <header class="site-header">
+<body data-page="about">
+
+<ogv-site-header></ogv-site-header>
+
+<main>
+  <section class="section section--flush">
     <div class="wrap">
-      <a class="brand" href="index.html">地脉 · GIS Notes</a>
-      <nav class="nav">
-        <a href="index.html">文章</a>
-        <a href="about.html" class="active">关于</a>
-      </nav>
+      <article class="prose">
+        <h1 style="font-size:clamp(28px,3.6vw,40px)">关于这张图</h1>
+        <p>
+          海底地质一张图（Ocean GeoView，简称 OGV）是一个跑在浏览器里的海洋地质地图。
+          它把分散在各处的海底地形、板块边界、洋中脊、火山与地震、热液喷口、大洋钻探站位
+          摊在同一张图上，让「这个站位离那条洋中脊多远」这类问题不用再开三个软件对着看。
+        </p>
+        <p>没有客户端，也没有账号。打开网址就能用；装到桌面或手机上之后，断网也还能打开已经看过的部分。</p>
+
+        <h2>它长什么样</h2>
+        <p>
+          一块屏幕分五块：中间是地图主视图，左边是要素加载面板，右下角一串是底图与 AI，
+          快捷区里放着最常用的六个开关。完整的导览从 <a href="videos.html">总览那一集</a> 开始看最快。
+        </p>
+
+        <h2>数据从哪来</h2>
+        <p>
+          每一份数据都保留了来源。在图上点开任意要素，弹窗里有一行「数据源」，写的就是这份数据出自哪里；
+          底图则来自各家公开的影像与地形服务。所有数据都在浏览器里加载，不上传你的任何东西 ——
+          你导入的 CSV、照片、Shapefile 只留在你自己的电脑上。
+        </p>
+        <p>
+          数据的时间点、精度、投影各有差异，用来做区域尺度的判断没问题，
+          要做精细测量请回到原始数据核对。图上的一切都是<strong>参考</strong>，不是结论。
+        </p>
+
+        <h2>这些视频是怎么做的</h2>
+        <p>
+          讲解稿是 HTML：翻页式的 PPT 风格页面、内嵌 SVG 路径动画，也会用原生
+          <code>&lt;video&gt;</code> 与自定义 HTML5 播放组件承载录屏。所有画面都是矢量，
+          跟着站点的深浅主题自动换色，不用为两个主题各做一套图。
+        </p>
+        <p>
+          文案先写成可朗读的稿子，再由 AI 合成配音（音色：云扬），
+          最后由脚本按时间轴渲染出横竖两支片子。
+        </p>
+        <blockquote>
+          本系列视频含 AI 合成语音与程序化生成的画面动效，界面内容为真实产品截图。
+          片头片尾与字幕均由程序生成，不代表任何机构的官方表述。
+        </blockquote>
+
+        <h2>作者</h2>
+        <p>
+          何虎 · 海洋地质与 GIS。做这张图的起因很简单：查站位的时候，数据总在不同地方。
+          如果你也在做类似的事，欢迎来聊 —— 邮箱 hehu@outlook.hu。
+        </p>
+
+        <h2>备案与声明</h2>
+        <p>
+          蜀ICP备2025119436号-3 · 浙公网安备 33030402001573号<br />
+          本站内容为个人技术项目，与任何单位、机构的官方立场无关。
+        </p>
+        <p style="color:var(--dim-2);font-size:13.5px">
+          站点源码：<a href="https://github.com/TigerHall/gis" target="_blank" rel="noopener">github.com/TigerHall/gis</a>
+        </p>
+      </article>
     </div>
-  </header>
+  </section>
+</main>
 
-  <main class="wrap">
-    <section class="about">
-      <h1>关于「地脉」</h1>
-      <p class="lead">一个地理科学 / GIS 爱好者的边学边写之地。</p>
-
-      <div class="about-section">
-        <h2>这里写什么</h2>
-        <p>地图、数据、代码的交集。从怎么用 Leaflet 搭一张地图，到 GeoJSON、WMS、反子午线这些绕不开的坑，
-           再到我自己这些年学 GIS 的路线图。文章全部用 Markdown 书写，支持代码高亮。</p>
-      </div>
-
-      <div class="about-section">
-        <h2>关于我</h2>
-        <ul>
-          <li>坐标相关方向的自学者，常年和投影参数、瓦片、坐标系打交道；</li>
-          <li>喜欢把踩过的坑写成笔记，半年后自己还能看懂；</li>
-          <li>相信“看懂地图 → 读懂数据 → 动手写代码”这条路径。</li>
-        </ul>
-      </div>
-
-      <div class="about-section">
-        <h2>技术栈</h2>
-        <ul>
-          <li>静态站点：纯 HTML / CSS / JavaScript，零构建、零依赖后端；</li>
-          <li>Markdown 渲染：marked + DOMPurify + highlight.js（均已本地化）；</li>
-          <li>可部署到任意静态托管（GitHub Pages / 对象存储 / Nginx）。</li>
-        </ul>
-      </div>
-
-      <div class="about-section">
-        <h2>联系</h2>
-        <p>欢迎在 <a href="index.html">文章列表</a> 里挑一篇读，或直接在仓库里提 Issue 交流。</p>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap">© <span id="year"></span> 地脉 · GIS Notes · 用 Markdown 书写</div>
-  </footer>
-
-  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+<ogv-site-footer></ogv-site-footer>
 </body>
 </html>

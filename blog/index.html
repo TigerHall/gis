@@ -1,40 +1,121 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>地脉 · 一个 GIS 博客</title>
-  <meta name="description" content="地理科学 / GIS 主题个人博客：地图、数据、代码的边学边写。" />
-  <link rel="stylesheet" href="assets/vendor/github.min.css" />
-  <link rel="stylesheet" href="assets/css/style.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>海底地质一张图 · 项目与功能视频</title>
+<meta name="description" content="海底地质一张图（OGV）——把整张海底地质图装进一个网页：多套底图、十几万点位、一键投点、论文级出图、一句话问 AI。这里是它的功能视频库与更新日志。" />
+<meta property="og:title" content="海底地质一张图 · 项目与功能视频" />
+<meta property="og:description" content="一个网页装下整张海底地质图。功能讲解视频、更新日志与文档。" />
+<meta property="og:type" content="website" />
+<link rel="icon" href="../assets/images/icon.svg" type="image/svg+xml" />
+<!-- 同步引导脚本必须早于 CSS，防止主题闪白 -->
+<script src="assets/js/theme-boot.js"></script>
+<link rel="stylesheet" href="assets/css/tokens.css" />
+<link rel="stylesheet" href="assets/css/site.css" />
+<script defer src="assets/js/ogv.js"></script>
 </head>
-<body>
-  <header class="site-header">
+<body data-page="home">
+
+<ogv-site-header></ogv-site-header>
+
+<main>
+  <section class="hero">
     <div class="wrap">
-      <a class="brand" href="index.html">地脉 · GIS Notes</a>
-      <nav class="nav">
-        <a href="index.html" class="active">文章</a>
-        <a href="about.html">关于</a>
-      </nav>
+      <div>
+        <div class="kicker">Ocean GeoView · 项目与功能视频</div>
+        <h1 class="hero-title">把整张海底地质图，<br />装进一个网页</h1>
+        <p class="hero-sub">一张图，一套工具，一百集讲解。</p>
+        <p class="lede">
+          板块构造、洋中脊、火山与热液喷口，十几万个点位铺在同一张图上。
+          打开浏览器就能用；出图按纸面毫米算，出来直接进论文。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn--primary" href="../index.html">打开平台 →</a>
+          <a class="btn" href="videos.html">看功能视频</a>
+          <a class="btn btn--ghost" href="log.html">更新了什么</a>
+        </div>
+        <div class="hero-badges">
+          <span class="chip">深浅双主题</span>
+          <span class="chip">SVG 动效</span>
+          <span class="chip chip--quiet">持续更新</span>
+        </div>
+      </div>
+      <div>
+        <ogv-hero-art name="bathymetry"></ogv-hero-art>
+        <p style="margin:12px 0 0;color:var(--dim-2);font-size:11.5px;display:flex;align-items:center;gap:8px">
+          <ogv-icon name="vector" style="width:15px;height:15px"></ogv-icon>
+          纯 SVG 矢量 · 等深线描绘动画 / 点位脉冲 / 主题换色不用换图
+        </p>
+      </div>
     </div>
-  </header>
+  </section>
 
-  <main class="wrap">
-    <section class="hero">
-      <h1>地脉 · GIS Notes</h1>
-      <p>地理科学 / GIS 主题博客 —— 关于地图、数据与代码，边学边写。</p>
-    </section>
+  <section class="section section--tint">
+    <div class="wrap">
+      <ogv-video-list
+        src="data/episodes.json"
+        title="视频更新"
+        desc="按系列持续追加，一眼看清每集讲什么、对应平台哪个功能、用什么方式播放"
+        more="全部视频 →"
+        more-href="videos.html"
+        filters="1"
+        hint="1"></ogv-video-list>
+    </div>
+  </section>
 
-    <div class="tags" id="tag-bar"></div>
-    <ul class="post-list" id="post-list"></ul>
-    <div class="empty" id="empty" style="display:none;">该标签下还没有文章。</div>
-  </main>
+  <section class="section">
+    <div class="wrap">
+      <ogv-section-head title="它凭什么省事" desc="六个最常被问到的点，每条都是一集视频"
+        more="全部视频 →" more-href="videos.html"></ogv-section-head>
+      <div class="grid-3">
+        <div class="card"><div class="ic"><ogv-icon name="layers" style="width:22px;height:22px"></ogv-icon></div>
+          <h3>底图随手换</h3><p>影像、矢量、地形、历史卫星影像，右下角一个按钮就近切；也能切到「无底图」只看自己的数据。</p></div>
+        <div class="card"><div class="ic"><ogv-icon name="layers" style="width:22px;height:22px"></ogv-icon></div>
+          <h3>图层按章收</h3><p>八个组一键开合：板块构造、洋中脊作用域、海底基础信息、矿产资源、地质站位……找数据不用翻菜单。</p></div>
+        <div class="card"><div class="ic"><ogv-icon name="pulse" style="width:22px;height:22px"></ogv-icon></div>
+          <h3>十几万点也拖得动</h3><p>缩小自动聚成团，放大逐层展开，拖地图不粘手。手机上也一样。</p></div>
+        <div class="card"><div class="ic"><ogv-icon name="vector" style="width:22px;height:22px"></ogv-icon></div>
+          <h3>投点三步成图</h3><p>CSV、Excel、带 GPS 的照片都能导进来；点能串成线、围成面，长度和面积自动算好。</p></div>
+        <div class="card"><div class="ic"><ogv-icon name="slides" style="width:22px;height:22px"></ogv-icon></div>
+          <h3>出图直接能用</h3><p>按纸面毫米 + 300 dpi 出，图廓、指北针、图例、经纬网都带上，不用再进专业软件拼一遍。</p></div>
+        <div class="card"><div class="ic"><ogv-icon name="play-circle" style="width:22px;height:22px"></ogv-icon></div>
+          <h3>一句话问 AI</h3><p>「马里亚纳海沟最深多少米」「打开火山图层」，它答完顺手把地图飞过去、把图层点亮。</p></div>
+      </div>
+    </div>
+  </section>
 
-  <footer class="site-footer">
-    <div class="wrap">© <span id="year"></span> 地脉 · GIS Notes · 用 Markdown 书写</div>
-  </footer>
+  <section class="section">
+    <div class="wrap">
+      <ogv-section-head title="最近更新" desc="与平台同步，取自仓库里的更新记录"
+        more="全部记录 →" more-href="log.html"></ogv-section-head>
+      <div class="log-list" id="recent-log"><div class="empty">正在读取更新记录…</div></div>
+    </div>
+  </section>
+</main>
 
-  <script src="assets/js/posts.js"></script>
-  <script src="assets/js/home.js"></script>
+<ogv-site-footer></ogv-site-footer>
+<ogv-player></ogv-player>
+
+<script defer src="assets/js/changelog.js"></script>
+<script defer>
+/* 首页只取最近 3 条更新；解析器与日志页共用同一份 changelog.js */
+window.addEventListener("DOMContentLoaded", function () {
+  if (!window.FVLog) return;
+  FVLog.load(3).then(function (items) {
+    var box = document.getElementById("recent-log");
+    if (!box) return;
+    if (!items.length) { box.innerHTML = '<div class="empty">还没有更新记录。</div>'; return; }
+    box.innerHTML = items.map(function (it) {
+      return '<div class="log-item"><time>' + FVLog.esc(it.date) + "</time><div><h3>" +
+        FVLog.esc(it.title) + (it.version ? '<span class="v">' + FVLog.esc(it.version) + "</span>" : "") +
+        "</h3><p>" + FVLog.summary(it.bodyMd, 96) + "</p></div></div>";
+    }).join("");
+  }).catch(function () {
+    var box = document.getElementById("recent-log");
+    if (box) box.innerHTML = '<div class="empty">更新记录读取失败（需 HTTP 环境访问）。</div>';
+  });
+});
+</script>
 </body>
 </html>

@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EP.000 · 海底地质一张图 · 平台总览</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2399CC99' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M21.54 15H17a2 2 0 0 0-2 2v4.54M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05'/%3E%3C/svg%3E">
+<!-- 引擎（只读，不许改） → 系列令牌（100 集共用）。顺序不许反。 -->
+<script src="assets/deck-theme.js"></script>
+<link rel="stylesheet" href="assets/bgm.css">
+<link rel="stylesheet" href="assets/dv.css">
+<link rel="stylesheet" href="../series/series.css">
+<link rel="stylesheet" href="../series/series-light.css">
+<link rel="stylesheet" href="../series/series-publish.css">
+</head>
+<body data-playing="off" data-sheet="off" data-safe="off">
+
+<div id="fv-viewport">
+<fv-stage data-format="h">
+
+  <!-- ══ s1 · 片头 ════════════════════════════════════════════════════ -->
+  <fv-scene id="s1" data-chapter="片头" data-bg="var(--fv-bg)">
+    <!-- SERIES-BLOCK:intro BEGIN · 变量只有三个：集号 / 集标题 / 下集标题 -->
+    <div class="sh-intro" id="intro">
+      <div class="sh-brand" id="brand-mark" data-at="0" data-anim="fade" data-delay="1180">
+        <svg class="sh-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"/><path d="M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"/><path d="M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/></svg>
+        <b>OGV</b>
+      </div>
+      <div class="sh-hero" id="hero-s1">
+        <span class="sh-ep" id="intro-ep" data-at="0" data-anim="fade">EP.000</span>
+        <div class="fv-kicker" id="intro-kicker" data-at="0" data-anim="fade" data-delay="180">第 0 集 · 一百集功能导览</div>
+        <h1 class="fv-h1" id="intro-title" data-at="0" data-anim="fade-up" data-delay="360">海底地质一张图</h1>
+        <p class="fv-lead" id="intro-lead" data-at="0" data-anim="fade-up" data-delay="560">一个网页，把海底地质的图层、投点、出图和 AI 收在同一块屏上</p>
+      </div>
+      <div class="fv-tags" id="intro-tags" data-at="0" data-anim="fade" data-delay="900">
+        <span class="fv-tag">图层</span>
+        <span class="fv-tag">投点</span>
+        <span class="fv-tag">出图</span>
+        <span class="fv-tag">AI</span>
+      </div>
+    </div>
+    <!-- SERIES-BLOCK:intro END -->
+  </fv-scene>
+
+  <!-- ══ s2 · 概览：一张网页装下整张图 ═════════════════════════════════ -->
+  <fv-scene id="s2" data-chapter="概览" data-bg="var(--fv-bg)">
+    <div class="sh-head" id="hd-s2" data-at="0" data-anim="fade-up">
+      <div class="fv-kicker">C0 · 概览</div>
+      <h2 class="fv-h2" id="ttl-s2">一个网页，装下整张海底地质图</h2>
+    </div>
+    <fv-split class="sh-fill" style="--cols:1fr 1.06fr">
+      <fv-points id="pts-s2" marker="dot" at="0,1" delay="320">
+        <ol>
+          <li>浏览器打开就能用，不装任何软件</li>
+          <li>可装到桌面，断网也能打开看</li>
+        </ol>
+      </fv-points>
+      <figure class="sh-img" id="fig-s2" style="--ar:1.6;--ar-v:.82;--op:46% 44%;--op-v:8% 46%"
+              data-at="0" data-anim="fade" data-delay="320" data-focus="push" data-focus-at="1">
+        <img src="../shots/shot01.png" alt="海底地质一张图平台主界面">
+      </figure>
+    </fv-split>
+  </fv-scene>
+
+  <!-- ══ s3 · 板块：大图 + 六个高亮环 ══════════════════════════════════
+       环的坐标是图像坐标（1600×1000 的百分比），不是屏幕坐标 ——
+       所以框多大、换取景都不跑位。装法见 series.css §05（.sh-spot / .sh-fit）。 -->
+  <fv-scene id="s3" data-chapter="板块" data-bg="var(--fv-bg)">
+    <div class="sh-spot-head" id="hd-s3" data-at="0" data-anim="fade-up">
+      <div class="fv-kicker">C0 · 板块</div>
+      <h2 class="fv-h2" id="ttl-s3">一块屏，六个板块</h2>
+    </div>
+    <figure class="sh-spot" id="fig-s3" style="--ar:1.6;--ar-v:.545;--fx:0;--fy:.46">
+      <div class="sh-fit">
+        <img src="../shots/shot01.png" alt="海底地质一张图主界面：左侧要素面板、中间地图、右下底图与 AI">
+        <div class="sh-rings" id="rings-s3">
+          <!-- 顺序 = 本集 s3 的六句旁白；data-at 是本节第几句（0 基），累积点亮不回撤 -->
+          <div class="sh-ring br fv-anim lb-up" id="ring-map" data-at="0" data-anim="pop" style="--l:26.875%;--t:15%;--r:25.625%;--b:31%">
+            <span class="sh-lb">地图主视图</span>
+          </div>
+          <div class="sh-ring fv-anim lb-r" id="ring-panel" data-at="1" data-anim="pop" style="--l:.25%;--t:5.6%;--r:81.75%;--b:49.2%">
+            <span class="sh-lb">要素加载</span>
+          </div>
+          <div class="sh-ring fv-anim lb-l" id="ring-basemap" data-at="2" data-anim="pop" style="--l:95.125%;--t:92.2%;--r:.875%;--b:1.4%">
+            <span class="sh-lb">底图</span>
+          </div>
+          <div class="sh-ring fv-anim lb-r" id="ring-measure" data-at="3" data-anim="pop" style="--l:13.125%;--t:9.6%;--r:82%;--b:84.4%">
+            <span class="sh-lb">编辑测量</span>
+          </div>
+          <div class="sh-ring fv-anim lb-r" id="ring-export" data-at="4" data-anim="pop" style="--l:.25%;--t:14.8%;--r:94.875%;--b:79.2%">
+            <span class="sh-lb">出图</span>
+          </div>
+          <div class="sh-ring fv-anim lb-l" id="ring-ai" data-at="5" data-anim="pop" style="--l:95.625%;--t:87.2%;--r:.75%;--b:7%">
+            <span class="sh-lb">AI 助手</span>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </fv-scene>
+
+  <!-- ══ s4 · 主线：四张卡，每张一张截图缩略 ═══════════════════════════ -->
+  <fv-scene id="s4" data-chapter="主线" data-bg="var(--fv-bg)">
+    <div class="sh-head" id="hd-s4" data-at="0" data-anim="fade-up">
+      <div class="fv-kicker">C0 · 主线</div>
+      <h2 class="fv-h2" id="ttl-s4">图层 → 投点 → 出图 → AI，平时干活就这条路</h2>
+    </div>
+    <fv-cards cols="2" class="sh-cards sh-fill sh-stack-v" id="cards-s4">
+      <fv-card rich id="card-layer" data-at="1" data-anim="fade-up" data-delay="120">
+        <div class="sh-feat">
+          <div class="sh-feat-txt">
+            <span class="sh-num">01</span>
+            <b>图层</b>
+            <em>内置数据一键就开，十几万个点也不卡</em>
+          </div>
+          <figure class="sh-thumb" id="thumb-layer" style="--ar:.7;--op:50% 34%;--op-v:50% 30%">
+            <img src="../shots/shot02.png" alt="要素加载面板">
+          </figure>
+        </div>
+      </fv-card>
+      <fv-card rich id="card-point" data-at="2,3" data-anim="fade-up" data-delay="0">
+        <div class="sh-feat">
+          <div class="sh-feat-txt">
+            <span class="sh-num">02</span>
+            <b>投点</b>
+            <em>CSV、Excel 导进来，照片带 GPS 也直接铺</em>
+          </div>
+          <figure class="sh-thumb" id="thumb-point" style="--ar:.7;--op:50% 50%;--op-v:50% 50%">
+            <img src="../shots/shot07.png" alt="本地图层查看：坐标投点与上传矢量">
+          </figure>
+        </div>
+      </fv-card>
+      <fv-card rich id="card-export" data-at="4" data-anim="fade-up" data-delay="120">
+        <div class="sh-feat">
+          <div class="sh-feat-txt">
+            <span class="sh-num">03</span>
+            <b>出图</b>
+            <em>屏幕上什么样，出来就什么样，图廓指北针图例都带</em>
+          </div>
+          <figure class="sh-thumb" id="thumb-export" style="--ar:.7;--op:50% 46%;--op-v:50% 52%">
+            <img src="../shots/shot04.png" alt="出图面板：模板、图廓、指北针、图例、分辨率">
+          </figure>
+        </div>
+      </fv-card>
+      <fv-card rich id="card-ai" data-at="5" data-anim="fade-up" data-delay="120">
+        <div class="sh-feat">
+          <div class="sh-feat-txt">
+            <span class="sh-num">04</span>
+            <b>AI</b>
+            <em>拿不准就问一句，字段和范围它讲清楚</em>
+          </div>
+          <figure class="sh-thumb" id="thumb-ai" style="--ar:.7;--op:50% 40%;--op-v:50% 42%">
+            <img src="../shots/shot05.png" alt="AI 助手：示例话术与输入框">
+          </figure>
+        </div>
+      </fv-card>
+    </fv-cards>
+  </fv-scene>
+
+  <!-- ══ s5 · 路径：两条两节点的路 ═════════════════════════════════════ -->
+  <fv-scene id="s5" data-chapter="路径" data-bg="var(--fv-bg)">
+    <div class="sh-head" id="paths-wrap">
+      <div class="fv-kicker" data-at="0" data-anim="fade-up">后面 99 集怎么看</div>
+      <h2 class="fv-h2" id="ttl-s5" data-at="0" data-anim="fade-up" data-delay="120">两条路，照自己的活挑一条</h2>
+    </div>
+    <fv-cards cols="2" class="sh-cards sh-fill sh-stack-v" id="paths-s5">
+        <fv-card rich class="sh-path" id="path-base" data-at="0" data-anim="pop" data-delay="320">
+          <div class="sh-ph">
+            <b>先打底</b>
+            <span class="fv-tag">最基础</span>
+          </div>
+          <fv-flow>
+            <div class="node" data-at="0" data-anim="pop" data-delay="700">图层</div>
+            <span class="arw" data-at="0" data-anim="fade" data-delay="900"></span>
+            <div class="node" data-at="0" data-anim="pop" data-delay="900">投点</div>
+          </fv-flow>
+          <p class="sh-pd">两集看完，图能开、点能上</p>
+        </fv-card>
+        <fv-card rich class="sh-path" id="path-fast" data-at="1" data-anim="pop" data-delay="120">
+          <div class="sh-ph">
+            <b>赶成果</b>
+            <span class="fv-tag">直接出图</span>
+          </div>
+          <fv-flow>
+            <div class="node" data-at="1" data-anim="pop" data-delay="500">出图</div>
+            <span class="arw" data-at="1" data-anim="fade" data-delay="700"></span>
+            <div class="node" data-at="1" data-anim="pop" data-delay="700">AI</div>
+          </fv-flow>
+          <p class="sh-pd">守着出图和 AI，一步一步跟着做</p>
+        </fv-card>
+    </fv-cards>
+  </fv-scene>
+
+  <!-- ══ s6 · 片尾 ════════════════════════════════════════════════════ -->
+  <fv-scene id="s6" data-chapter="片尾" data-bg="var(--fv-bg)">
+    <!-- SERIES-BLOCK:outro BEGIN · 变量只有三个：集号 / 集标题 / 下集标题 -->
+    <div class="sh-outro" id="outro">
+      <span class="sh-ep" id="outro-ep" data-at="0" data-anim="fade">EP.000 / C0 总览</span>
+      <div class="sh-end" id="end-block">
+      <div class="sh-lock" id="end-lock">
+      <svg class="sh-logo" data-at="0" data-anim="pop" data-delay="160" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"/><path d="M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"/><path d="M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/></svg>
+      <div class="sh-url" id="end-url" data-at="0" data-anim="fade-up" data-delay="320">dupal<i>.</i>cn</div>
+      </div>
+      <p class="fv-lead" id="end-next" data-at="0" data-anim="fade" data-delay="620">下一集 · 图层</p>
+      <div class="sh-credit" data-at="0" data-anim="fade" data-delay="760">
+        <span>旁白 · <b>AI 语音合成</b> msedge-tts / zh-CN-YunyangNeural</span>
+        <span>配乐 · <b>Web Audio 程序化合成</b>，无第三方素材</span>
+        <a href="../../docs/video-bgm.md" target="_blank" rel="noopener">配乐与署名规范</a>
+      </div>
+      </div>
+    </div>
+    <!-- SERIES-BLOCK:outro END -->
+  </fv-scene>
+
+  <fv-caption></fv-caption>
+  <fv-progress></fv-progress>
+  <div class="fv-safe"></div>
+</fv-stage>
+
+<fv-controls></fv-controls>
+<fv-timer></fv-timer>
+<fv-sheet></fv-sheet>
+</div>
+
+<!-- 唯一的真源：文案 + 时间。时间字段由 tts.cjs 实测回写，这里不写 start/end/dur/total -->
+<script id="voice-data" type="application/json">
+{
+  "engine": "msedge-tts",
+  "voice": "zh-CN-YunyangNeural",
+  "fps": 30,
+  "audio": "assets/voice.wav",
+  "tail": 0.6,
+  "gap": 0.18,
+  "bgm": {
+    "_doc": "BGM 混音参数。不填 src 则 Web Audio 合成（免版权、随主题换音色、与 cue 自动卡点）；填音频路径则改用该曲，走同一套 ducking。",
+    "bpm": 96,
+    "duck": 0.20,
+    "bed": 0.52,
+    "src": ""
+  },
+  "scenes": [
+    {
+      "id": "s1",
+      "chapter": "片头",
+      "cues": [
+        {
+          "show": "这是海底地质一张图，一百集功能导览，一件一件都讲清楚",
+          "say": "这是海底地质一张图，一百集功能导览，一件一件都讲清楚",
+          "dur": 5.102958,
+          "start": 0,
+          "end": 5.103
+        }
+      ],
+      "start": 0,
+      "end": 5.103
+    },
+    {
+      "id": "s2",
+      "chapter": "概览",
+      "cues": [
+        {
+          "show": "一个网页就装下整张海底地质图，不用装任何软件",
+          "say": "一个网页就装下整张海底地质图，不用装任何软件",
+          "dur": 4.476625,
+          "start": 5.283,
+          "end": 9.76
+        },
+        {
+          "show": "写论文的、做区调的，装到桌面，断网也能打开看",
+          "say": "写论文的、做区调的，装到桌面，断网也能打开看",
+          "dur": 4.232833,
+          "start": 9.94,
+          "end": 14.172
+        }
+      ],
+      "start": 5.283,
+      "end": 14.172
+    },
+    {
+      "id": "s3",
+      "chapter": "板块",
+      "cues": [
+        {
+          "show": "一块屏幕上，中间是地图主视图，四周挂着几块工具",
+          "say": "一块屏幕上，中间是地图主视图，四周挂着几块工具",
+          "dur": 4.502667,
+          "start": 14.352,
+          "end": 18.855
+        },
+        {
+          "show": "左边是要素加载，全部数据都收在这个目录里，按章折叠",
+          "say": "左边是要素加载，全部数据都收在这个目录里，按章折叠",
+          "dur": 4.797917,
+          "start": 19.035,
+          "end": 23.833
+        },
+        {
+          "show": "底图在右下角就近换，影像、矢量、地形、历史卫星影像",
+          "say": "底图在右下角就近换，影像、矢量、地形、历史卫星影像",
+          "dur": 5.4185,
+          "start": 24.013,
+          "end": 29.431
+        },
+        {
+          "show": "工具条上画点、画线、画多边形，还能量距离、量面积",
+          "say": "工具条上画点、画线、画多边形，还能测距离、测面积",
+          "dur": 5.102417,
+          "start": 29.611,
+          "end": 34.714
+        },
+        {
+          "show": "出图面板按纸面尺寸出，出来就是能进论文的成品图",
+          "say": "出图面板按纸面尺寸出，出来就是能进论文的成品图",
+          "dur": 4.927667,
+          "start": 34.894,
+          "end": 39.822
+        },
+        {
+          "show": "问 AI 一句，地图自己飞过去；也能翻 3D 看极地",
+          "say": "问 A I 一句，地图自己飞过去；也能翻三 D 看极地",
+          "dur": 4.710208,
+          "start": 40.002,
+          "end": 44.712
+        }
+      ],
+      "start": 14.352,
+      "end": 44.712
+    },
+    {
+      "id": "s4",
+      "chapter": "主线",
+      "cues": [
+        {
+          "show": "平时干活，从找数据、上点到出图，就是一条路",
+          "say": "平时干活，从找数据、上点到出图，就是一条路",
+          "dur": 4.193583,
+          "start": 44.892,
+          "end": 49.085
+        },
+        {
+          "show": "先打开图层，内置数据一键就开，十几万个点也不卡",
+          "say": "先打开图层，内置数据一键就开，十几万个点也不卡",
+          "dur": 4.276458,
+          "start": 49.265,
+          "end": 53.542
+        },
+        {
+          "show": "CSV、Excel 导进来，照片带 GPS 也直接铺",
+          "say": "C S V、Excel 导进来，照片带 G P S 也直接铺",
+          "dur": 4.8645,
+          "start": 53.722,
+          "end": 58.586
+        },
+        {
+          "show": "点能串成线、围成面，长度和面积都给你算好",
+          "say": "点能串成线、围成面，长度和面积都给你算好",
+          "dur": 4.059417,
+          "start": 58.766,
+          "end": 62.826
+        },
+        {
+          "show": "屏幕上什么样，出来就什么样，图廓指北针图例都带",
+          "say": "屏幕上什么样，出来就什么样，图廓、指北针、图例都带",
+          "dur": 4.538583,
+          "start": 63.006,
+          "end": 67.544
+        },
+        {
+          "show": "拿不准就问 AI，它把这层有哪些字段、多大范围讲清楚",
+          "say": "拿不准就问 A I，它把这层有哪些字段、多大范围讲清楚",
+          "dur": 4.956042,
+          "start": 67.724,
+          "end": 72.68
+        }
+      ],
+      "start": 44.892,
+      "end": 72.68
+    },
+    {
+      "id": "s5",
+      "chapter": "路径",
+      "cues": [
+        {
+          "show": "想快点用起来，先看图层和投点这两集，都是最基础的",
+          "say": "想快点用起来，先看图层和投点这两集，都是最基础的",
+          "dur": 4.51125,
+          "start": 72.86,
+          "end": 77.372
+        },
+        {
+          "show": "急着出成果，就守着出图和 AI 那几集，一步步跟着做",
+          "say": "急着出成果，就守着出图和 A I 那几集，一步步跟着做",
+          "dur": 4.984875,
+          "start": 77.552,
+          "end": 82.537
+        }
+      ],
+      "start": 72.86,
+      "end": 82.537
+    },
+    {
+      "id": "s6",
+      "chapter": "片尾",
+      "cues": [
+        {
+          "show": "dupal.cn，打开就能用，下一集从图层讲起",
+          "say": "d u p a l 点 c n，打开就能用，下一集从图层讲起",
+          "dur": 4.679792,
+          "start": 82.717,
+          "end": 87.396
+        }
+      ],
+      "start": 82.717,
+      "end": 87.396
+    }
+  ],
+  "total": 88.176
+}
+</script>
+<script src="assets/dv.js"></script>
+<script src="assets/bgm.js"></script>
+</body>
+</html>

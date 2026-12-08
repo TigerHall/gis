@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>技术笔记 · 海底地质一张图</title>
+<meta name="description" content="做这张海底地质图过程中踩过的坑与想清楚的事：反子午线、GeoJSON、瓦片服务、性能。" />
+<link rel="icon" href="../assets/images/icon.svg" type="image/svg+xml" />
+<script src="assets/js/theme-boot.js"></script>
+<link rel="stylesheet" href="assets/css/tokens.css" />
+<link rel="stylesheet" href="assets/css/site.css" />
+<script defer src="assets/js/ogv.js"></script>
+</head>
+<body data-page="notes">
+
+<ogv-site-header></ogv-site-header>
+
+<main>
+  <section class="section section--flush">
+    <div class="wrap">
+      <ogv-section-head title="技术笔记" desc="做这张图的过程里踩过的坑，写下来免得再踩一次"></ogv-section-head>
+      <div class="note-list" id="note-list"><div class="empty">正在读取目录…</div></div>
+    </div>
+  </section>
+</main>
+
+<ogv-site-footer></ogv-site-footer>
+
+<script defer>
+window.addEventListener("DOMContentLoaded", function () {
+  var box = document.getElementById("note-list");
+  var esc = OGV.esc;
+  fetch("data/notes.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (list) {
+      if (!list.length) { box.innerHTML = '<div class="empty">还没有笔记。</div>'; return; }
+      list.sort(function (a, b) { return b.date.localeCompare(a.date); });
+      box.innerHTML = list.map(function (n) {
+        return '<div class="note-item"><time>' + esc(n.date) + "</time><div>" +
+          '<h3><a href="note.html?id=' + encodeURIComponent(n.id) + '">' + esc(n.title) + "</a></h3>" +
+          "<p>" + esc(n.excerpt || "") + "</p>" +
+          '<div class="tags">' + (n.tags || []).map(function (t) {
+            return '<span class="chip">' + esc(t) + "</span>";
+          }).join("") + "</div></div></div>";
+      }).join("");
+    })
+    .catch(function (e) {
+      box.innerHTML = '<div class="empty">目录读取失败（' + esc(e.message) + "）。本地请用 HTTP 打开。</div>";
+    });
+});
+</script>
+</body>
+</html>

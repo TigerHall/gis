@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HTML5 播放组件模板 · 章节 / 字幕 / 倍速</title>
+<script src="../js/theme-boot.js"></script>
+<link rel="stylesheet" href="../css/tokens.css" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--ff); overflow: hidden; }
+  .stage { height: 100%; display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 10px; padding: 3% 5%; }
+  .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .kicker { font-family: var(--ff-mono); font-size: 11px; letter-spacing: 1.4px; color: var(--brand-ink); }
+  h1 { margin: 0; font-size: clamp(18px, 2.8vw, 28px); letter-spacing: -.5px; }
+  h1 em { font-style: normal; color: var(--brand-ink); }
+  .main { min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) 210px; gap: 12px; }
+  .screen { min-height: 0; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--art-bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .screen svg { width: 86%; height: auto; }
+  .grid { stroke: var(--art-grid); }
+  .iso-1 { stroke: var(--art-line-1); } .iso-2 { stroke: var(--art-line-2); }
+  .contour { stroke: var(--art-accent); stroke-width: 2.4; stroke-linecap: round;
+    stroke-dasharray: 900; stroke-dashoffset: 900; }
+  .play .contour { animation: draw 1.6s var(--ease) forwards; }
+  .pulse { transform-box: fill-box; transform-origin: center; stroke: var(--art-ring); fill: none; }
+  .play .pulse { animation: breathe 2.4s ease-in-out infinite; }
+  .dot { fill: var(--art-accent); }
+  .panel { fill: var(--art-card); stroke: var(--art-line-1); }
+  .ink-line { stroke: var(--art-accent); stroke-linecap: round; }
+  .soft-line { stroke: var(--art-line-2); stroke-linecap: round; }
+  .plot { fill: var(--brand-soft); stroke: var(--art-ring); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes breathe { 0%,100% { transform: scale(.82); opacity: .5; } 50% { transform: scale(1.24); opacity: 1; } }
+  .side { min-height: 0; overflow: auto; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--surface-2); padding: 10px; }
+  .side h2 { margin: 0 0 8px; font-size: 11px; letter-spacing: .08em;
+    color: var(--dim-2); font-family: var(--ff-mono); font-weight: 600; }
+  .chapter { display: block; width: 100%; text-align: left; border: 0;
+    background: transparent; color: var(--dim); border-radius: 6px;
+    padding: 6px 8px; font-size: 11.5px; }
+  .chapter:hover { background: var(--surface-3); color: var(--ink); }
+  .chapter[aria-current="true"] { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+  .side hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+  .row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim-2); }
+  .row select { flex: 1; border: 1px solid var(--line-strong); border-radius: 6px;
+    background: var(--surface-3); color: var(--ink); padding: 3px 6px; font-size: 11px; }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  button.btn { border: 1px solid var(--line-strong); background: var(--surface-2);
+    color: var(--ink); border-radius: 8px; padding: 6px 14px; font-size: 12px; }
+  button.btn:hover { border-color: var(--brand-line); }
+  button.primary { background: var(--brand); color: var(--on-brand); border-color: transparent; font-weight: 600; }
+  .progress { flex: 1; min-width: 80px; height: 5px; border-radius: 999px;
+    background: var(--surface-3); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 32%; background: var(--brand);
+    border-radius: 999px; transition: width .2s; }
+  .time { font-family: var(--ff-mono); font-size: 11px; color: var(--dim-2); }
+  .tip { font-size: 11px; color: var(--dim-2); }
+  @media (prefers-reduced-motion: reduce) {
+    .contour { stroke-dashoffset: 0; animation: none !important; }
+    .pulse { animation: none !important; }
+  }
+  @media (max-width: 620px) { .main { grid-template-columns: 1fr; } .side { display: none; } }
+</style>
+</head>
+<body>
+<div class="stage play" id="stage">
+  <div class="head">
+    <span class="kicker">HTML5 播放组件模板 · format: player</span>
+    <h1>长教程用<em>自定义控件</em>：章节 / 倍速 / 字幕</h1>
+  </div>
+
+  <div class="main">
+    <div class="screen">
+      <svg viewBox="0 0 152 86" fill="none" aria-hidden="true">
+        <rect class="panel" x="0" y="0" width="152" height="86" rx="0" stroke-width="0"/>
+        <path class="soft-line" stroke-width="1" d="M0 12h152M30 12v74"/>
+        <path class="ink-line" stroke-width="2" d="M5 6h10M19 6h10"/>
+        <path class="soft-line" stroke-width="2" d="M6 22h18M6 30h14M6 38h18M6 46h10M6 54h16"/>
+        <path class="plot" d="M36 68 52 44 68 56 88 30 106 38 106 68Z" stroke-width="0"/>
+        <path class="ink-line" stroke-width="1.8" d="M36 62 52 44 68 56 88 30 106 38"/>
+        <path class="contour" d="M36 62 52 44 68 56 88 30 106 38"/>
+        <circle class="dot" cx="68" cy="56" r="2.6"/>
+        <circle class="pulse" cx="68" cy="56" r="8" stroke-width="1.2"/>
+      </svg>
+    </div>
+
+    <aside class="side">
+      <h2>CHAPTERS</h2>
+      <button type="button" class="chapter" aria-current="true">01 · 新建工程</button>
+      <button type="button" class="chapter">02 · 添加数据</button>
+      <button type="button" class="chapter">03 · 设置符号</button>
+      <button type="button" class="chapter">04 · 布局出图</button>
+      <hr />
+      <div class="row"><span>倍速</span>
+        <select aria-label="播放倍速"><option>1.0×</option><option>1.25×</option><option>1.5×</option><option>2.0×</option></select>
+      </div>
+      <div class="row" style="margin-top:6px"><span>字幕</span>
+        <select aria-label="字幕轨道"><option>中文</option><option>关闭</option></select>
+      </div>
+    </aside>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="btn primary" id="toggle">暂停</button>
+    <div class="progress"><i id="bar"></i></div>
+    <span class="time" id="time">00:32 / 04:05</span>
+    <span class="tip">模板：把画面区换成 &lt;video&gt; + chapters[] 即可接入真实片源</span>
+  </div>
+</div>
+<script>
+(function () {
+  var stage = document.getElementById("stage");
+  var playing = true, bar = document.getElementById("bar"), pct = 32;
+  document.getElementById("toggle").addEventListener("click", function () {
+    playing = !playing;
+    this.textContent = playing ? "暂停" : "播放";
+    stage.classList.toggle("play", playing);
+  });
+  document.querySelectorAll(".chapter").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll(".chapter").forEach(function (x) { x.removeAttribute("aria-current"); });
+      b.setAttribute("aria-current", "true");
+      pct = 25 + Math.floor(Math.random() * 60);
+      bar.style.width = pct + "%";
+    });
+  });
+  window.addEventListener("storage", function (e) {
+    if (e.key === "ogv-blog-theme" && e.newValue) {
+      document.documentElement.setAttribute("data-theme", e.newValue);
+    }
+  });
+})();
+</script>
+</body>
+</html>

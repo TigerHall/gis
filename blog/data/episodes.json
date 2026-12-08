@@ -1,0 +1,118 @@
+{
+  "_doc": "视频库唯一台账。新增一集 = 在 episodes[] 追加一条，页面自动渲染，不改 HTML / CSS / JS。字段：id(唯一) / no(集号) / series(系列 id) / title / desc(一句话讲清看完能做什么，建议 ≤42 字) / chapter(对应平台功能路径) / tags(2–3 个关键词) / format(deck|slides|svg|video|player，deck 为帧语工坊 HTML 讲解稿，主力形态) / src(内容地址，空则视为未上线；deck 用 blog/media/ 下的相对链接) / srt(字幕) / state(published|drafting|planned) / date(YYYY-MM-DD，决定倒序) / dur / art(矢量封面名，可选内嵌 SVG) / bgm({bpm,duck,bed,src}，deck 专用：配音自动避让 + 场景卡点) / pinned(可选置顶)。series 由 series[] 自动生成筛选条与计数，加系列不改代码。src 指向 assets/media/demo-*.html 的条目是四种形态的可运行样板（可选 _template 标记），出片后替换成自己的 deck 即可。",
+  "series": [
+    {
+      "id": "ogv",
+      "name": "本平台讲解",
+      "desc": "海底地质一张图（OGV）功能导览：按章推进，每集只讲一件事。",
+      "planned": 100
+    },
+    {
+      "id": "arcgis-pro",
+      "name": "ArcGIS Pro 讲解",
+      "desc": "桌面 GIS 系列：界面与工程、坐标系、制图、空间分析与出图。",
+      "planned": null
+    },
+    {
+      "id": "future",
+      "name": "更多系列",
+      "desc": "预留：QGIS / 遥感 / 数据处理 / 论文出图等。只加一条 series 记录即可启用。",
+      "planned": null
+    }
+  ],
+  "episodes": [
+    {
+      "id": "ogv-001",
+      "no": "001",
+      "series": "ogv",
+      "title": "平台总览：一张网页装下整张海底地质图",
+      "desc": "五个板块各在哪、四条主线怎么串成一条路，看完知道该从哪一集开始。",
+      "chapter": "平台导览 / C0 总览",
+      "tags": ["入门路线", "界面结构"],
+      "format": "deck",
+      "src": "media/ep000/deck.html",
+      "srt": "media/ep000/deck.srt",
+      "state": "published",
+      "date": "2026-11-04",
+      "dur": "1:28",
+      "art": "slides",
+      "bgm": { "bpm": 96, "duck": 0.20, "bed": 0.52, "src": "" }
+    },
+    {
+      "id": "ogv-002",
+      "no": "002",
+      "series": "ogv",
+      "title": "图层按章收：小分组、可见范围与图例",
+      "desc": "八个组一键开合，组内还能挂小分组；讲清缩放到哪一步才显示哪层数据。",
+      "chapter": "图层体系 / C2 · 小分组",
+      "tags": ["小分组", "可见范围"],
+      "format": "svg",
+      "_template": true,
+      "src": "assets/media/demo-svg.html",
+      "state": "published",
+      "date": "2026-11-02",
+      "dur": "2:06",
+      "art": "layers"
+    },
+    {
+      "id": "ogv-003",
+      "no": "003",
+      "series": "ogv",
+      "title": "投点三步成图：CSV / Excel / 带 GPS 的照片",
+      "desc": "数据导进来后点能串成线、围成面，长度和面积自动算好，还能按纸面毫米出图。",
+      "chapter": "投点与导入 / C5 · 转线转面",
+      "tags": ["CSV 导入", "转线转面"],
+      "format": "video",
+      "src": "assets/media/demo-video.html",
+      "state": "published",
+      "date": "2026-10-28",
+      "dur": "3:12",
+      "art": "points"
+    },
+    {
+      "id": "ap-001",
+      "no": "001",
+      "series": "arcgis-pro",
+      "title": "ArcGIS Pro 界面与地图文档：从新建工程开始",
+      "desc": "Ribbon、目录窗格、内容列表、地图视图各管什么，一个工程里的数据怎么组织。",
+      "chapter": "桌面 GIS 基础 / 界面与工程",
+      "tags": ["Ribbon", "地图文档"],
+      "format": "player",
+      "src": "assets/media/demo-player.html",
+      "state": "published",
+      "date": "2026-10-20",
+      "dur": "4:05",
+      "art": "arcgis"
+    },
+    {
+      "id": "ap-002",
+      "no": "002",
+      "series": "arcgis-pro",
+      "title": "坐标系与投影变换：WGS-84、GCJ-02 与偏移",
+      "desc": "为什么同一份点位会差 300–500 米，定义投影和投影变换该在什么时候做。",
+      "chapter": "桌面 GIS 基础 / 坐标系统",
+      "tags": ["WGS-84", "GCJ-02"],
+      "format": "svg",
+      "src": "",
+      "state": "planned",
+      "date": "2026-12-01",
+      "dur": "待定",
+      "art": "graticule"
+    },
+    {
+      "id": "future-001",
+      "no": "001",
+      "series": "future",
+      "title": "QGIS 入门：从打开一份 Shapefile 开始",
+      "desc": "预留系列位：讲清字段编码、图层样式与导出，做出来后把 state 改成 published 即可。",
+      "chapter": "预留系列 / QGIS 基础",
+      "tags": ["Shapefile", "字段编码"],
+      "format": "slides",
+      "src": "",
+      "state": "drafting",
+      "date": "2026-12-10",
+      "dur": "制作中",
+      "art": "layers"
+    }
+  ]
+}

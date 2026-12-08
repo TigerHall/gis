@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HTML 翻页讲解稿 · 模板</title>
+<!-- 模板页与站点同源，共享 localStorage，主题自动与外层一致 -->
+<script src="../js/theme-boot.js"></script>
+<link rel="stylesheet" href="../css/tokens.css" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--ff);
+    overflow: hidden;
+  }
+  .deck { position: relative; width: 100%; height: 100%; }
+  .slide {
+    position: absolute; inset: 0; padding: 6% 8%;
+    display: flex; flex-direction: column; justify-content: center;
+    opacity: 0; transform: translateX(24px); pointer-events: none;
+    transition: opacity var(--dur-slide) var(--ease), transform var(--dur-slide) var(--ease);
+  }
+  .slide.is-active { opacity: 1; transform: none; pointer-events: auto; }
+  .slide.is-prev { transform: translateX(-24px); }
+  .kicker {
+    font-family: var(--ff-mono); font-size: 11px; letter-spacing: 1.4px;
+    color: var(--brand-ink); text-transform: uppercase; margin-bottom: 14px;
+  }
+  h1 { margin: 0 0 12px; font-size: clamp(24px, 4.4vw, 42px); line-height: 1.2; letter-spacing: -1px; }
+  h1 em { font-style: normal; color: var(--brand-ink); }
+  p { margin: 0; color: var(--dim); font-size: clamp(13px, 1.7vw, 17px); line-height: 1.7; max-width: 62ch; }
+  .slide__art { margin-top: 22px; width: min(100%, 620px); }
+  .slide__art svg { width: 100%; height: auto; }
+  .grid { stroke: var(--art-grid); }
+  .iso-1 { stroke: var(--art-line-1); } .iso-2 { stroke: var(--art-line-2); }
+  .iso-3 { stroke: var(--art-line-3); } .iso-4 { stroke: var(--art-line-4); }
+  .contour { stroke: var(--art-accent); stroke-width: 2.4; stroke-linecap: round;
+    stroke-dasharray: 900; stroke-dashoffset: 900; }
+  .slide.is-active .contour { animation: draw 1.6s var(--ease) forwards; }
+  .pulse { transform-box: fill-box; transform-origin: center; stroke: var(--art-ring); fill: none;
+    animation: breathe 2.4s ease-in-out infinite; }
+  .dot { fill: var(--art-accent); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes breathe { 0%,100% { transform: scale(.82); opacity: .5; } 50% { transform: scale(1.24); opacity: 1; } }
+  .bar {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; gap: 10px; padding: 12px 18px;
+    border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 92%, transparent);
+  }
+  .bar button {
+    border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink);
+    border-radius: 8px; padding: 5px 12px; font-size: 12px;
+  }
+  .bar button:hover { border-color: var(--brand-line); }
+  .dots { display: flex; gap: 6px; margin-left: auto; }
+  .dots span { width: 7px; height: 7px; border-radius: 999px; background: var(--line-strong); transition: all .2s; }
+  .dots span.on { background: var(--brand); width: 20px; }
+  .no { font-family: var(--ff-mono); font-size: 11px; color: var(--dim-2); }
+  .hint { font-size: 11px; color: var(--dim-2); }
+  @media (prefers-reduced-motion: reduce) {
+    .slide { transition: none; } .contour { stroke-dashoffset: 0; animation: none !important; }
+    .pulse { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+  <section class="slide is-active">
+    <div class="kicker">OGV · 功能导览 / C0 总览</div>
+    <h1>一张网页，<em>装下整张海底地质图</em></h1>
+    <p>这是一份 HTML 翻页讲解稿：左右方向键或底部按钮翻页，图形是内嵌 SVG 矢量动画，主题跟随站点自动切换。</p>
+    <div class="slide__art">
+      <svg viewBox="0 0 620 150" fill="none" aria-hidden="true">
+        <path class="grid" stroke-width="1" d="M0 30H620M0 60H620M0 90H620M0 120H620M100 0V150M200 0V150M300 0V150M400 0V150M500 0V150"/>
+        <path class="iso-1" stroke-width="1.6" d="M0 100C60 76 100 120 180 98S300 50 400 66 540 42 620 30"/>
+        <path class="iso-2" stroke-width="1.6" d="M0 120C64 96 104 140 184 118S304 70 404 86 544 62 620 50"/>
+        <path class="iso-3" stroke-width="1.6" d="M0 140C68 116 108 160 188 138S308 90 408 106 548 82 620 70"/>
+        <path class="contour" d="M20 140C100 116 148 88 210 76S310 92 380 64 500 30 600 16"/>
+        <circle class="dot" cx="210" cy="76" r="4"/><circle class="pulse" cx="210" cy="76" r="13" stroke-width="1.5"/>
+        <circle class="dot" cx="380" cy="64" r="3.4"/><circle class="pulse" cx="380" cy="64" r="11" stroke-width="1.4"/>
+      </svg>
+    </div>
+  </section>
+  <section class="slide">
+    <div class="kicker">01 / 它解决什么</div>
+    <h1>数据不用<em>在三个软件之间对着看</em></h1>
+    <p>板块边界、洋中脊、火山与地震、热液喷口、大洋钻探站位，铺在同一张图上。打开浏览器就能用，装到桌面还能断网看。</p>
+  </section>
+  <section class="slide">
+    <div class="kicker">02 / 怎么往下走</div>
+    <h1>按章看，<em>不按序看</em></h1>
+    <p>总览看完，缺什么补什么。投点在 C5，出图在 C7，AI 助手在 C8。每集只讲一件事，看完能在平台上照着做出来。</p>
+  </section>
+  <section class="slide">
+    <div class="kicker">03 / 开始</div>
+    <h1>现在就<em>打开平台</em></h1>
+    <p>右上角「打开平台」进入主视图。本页是模板：复制此文件、替换文案与 SVG，再到 data/episodes.json 加一条记录即可上线新的一集。</p>
+  </section>
+
+  <div class="bar">
+    <button type="button" id="prev">← 上一页</button>
+    <button type="button" id="next">下一页 →</button>
+    <span class="no" id="no">01 / 04</span>
+    <span class="hint">← → 翻页</span>
+    <span class="dots" id="dots"></span>
+  </div>
+</div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var i = 0, dots = document.getElementById("dots");
+  slides.forEach(function (_, n) {
+    var d = document.createElement("span");
+    d.addEventListener("click", function () { go(n); });
+    dots.appendChild(d);
+  });
+  function render() {
+    slides.forEach(function (s, n) {
+      s.classList.toggle("is-active", n === i);
+      s.classList.toggle("is-prev", n < i);
+    });
+    Array.prototype.forEach.call(dots.children, function (d, n) { d.classList.toggle("on", n === i); });
+    document.getElementById("no").textContent =
+      String(i + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
+  }
+  function go(n) { i = Math.max(0, Math.min(slides.length - 1, n)); render(); }
+  document.getElementById("prev").addEventListener("click", function () { go(i - 1); });
+  document.getElementById("next").addEventListener("click", function () { go(i + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(i + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); go(i - 1); }
+  });
+  window.addEventListener("storage", function (e) {
+    if (e.key === "ogv-blog-theme" && e.newValue) {
+      document.documentElement.setAttribute("data-theme", e.newValue);
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+/* ═══════════════════════════════════════════════════════════════
+   bgm.css · BGM 开关样式（贴在帧语控制条旁，导出态隐藏）
+   尺寸走 calc(var(--u)*n)，与 dv.css 的容器单位一致，竖版自动放大。
+   ═══════════════════════════════════════════════════════════════ */
+.fv-bgm-ui{
+  position:fixed; z-index:60;
+  right:calc(var(--u, 12px)*1.4); bottom:calc(var(--u, 12px)*1.4);
+  display:flex; align-items:center; gap:calc(var(--u, 12px)*.6);
+  padding:calc(var(--u, 12px)*.35) calc(var(--u, 12px)*.55);
+  border-radius:999px;
+  background:rgba(20, 32, 26, .72);
+  border:1px solid rgba(153, 204, 153, .32);
+  backdrop-filter:blur(8px);
+  color:#eaf2ea;
+  font:600 calc(var(--u, 12px)*.72)/1 var(--sans, system-ui, sans-serif);
+}
+.fv-bgm-ui .fv-bgm-toggle{
+  display:inline-flex; align-items:center; gap:calc(var(--u, 12px)*.35);
+  border:0; background:transparent; color:inherit;
+  padding:calc(var(--u, 12px)*.25) calc(var(--u, 12px)*.4);
+  border-radius:999px; cursor:pointer; font:inherit;
+  opacity:.72; transition:opacity .16s, background-color .16s;
+}
+.fv-bgm-ui .fv-bgm-toggle:hover{opacity:1}
+.fv-bgm-ui .fv-bgm-toggle.on{
+  opacity:1; background:var(--brand, #99cc99); color:#0b110d;
+}
+.fv-bgm-ui .fv-bgm-vol{
+  width:calc(var(--u, 12px)*5); height:calc(var(--u, 12px)*.22);
+  accent-color:var(--brand, #99cc99); cursor:pointer;
+}
+body[data-theme="light"] .fv-bgm-ui{
+  background:rgba(255,255,255,.88);
+  border-color:rgba(58,116,58,.42);
+  color:#16211a;
+  box-shadow:0 2px 12px rgba(16,33,26,.12);
+}
+/* 审片/导出层不许进成片 —— 与 fv-progress / fv-sheet 同一条红线 */
+body[data-mode="export"] .fv-bgm-ui,
+body[data-ppt="on"] .fv-bgm-ui{ display:none !important; }
+@media print{ .fv-bgm-ui{ display:none !important; } }
+@media (prefers-reduced-motion: reduce){
+  .fv-bgm-ui .fv-bgm-toggle{transition:none}
+}

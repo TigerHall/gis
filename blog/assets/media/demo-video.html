@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>内嵌 video 模板 · 录屏与实拍</title>
+<script src="../js/theme-boot.js"></script>
+<link rel="stylesheet" href="../css/tokens.css" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--ff); overflow: hidden; }
+  .stage { height: 100%; display: flex; flex-direction: column; padding: 4% 6%; gap: 12px; }
+  .kicker { font-family: var(--ff-mono); font-size: 11px; letter-spacing: 1.4px;
+    color: var(--brand-ink); text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(20px, 3.2vw, 32px); letter-spacing: -.5px; }
+  h1 em { font-style: normal; color: var(--brand-ink); }
+  p { margin: 0; color: var(--dim); font-size: clamp(12px, 1.5vw, 15px); }
+  .frame { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--art-bg); overflow: hidden; display: flex; flex-direction: column; }
+  video { width: 100%; flex: 1; min-height: 0; background: #000; display: block; }
+  /* 无真实片源时用矢量封面占位，避免「看起来坏了」 */
+  .poster { flex: 1; min-height: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; }
+  .poster svg { width: min(70%, 340px); height: auto; }
+  .poster .tag { font-size: 12px; color: var(--dim-2); }
+  .grid { stroke: var(--art-grid); }
+  .iso-1 { stroke: var(--art-line-1); } .iso-2 { stroke: var(--art-line-2); }
+  .contour { stroke: var(--art-accent); stroke-width: 2.4; stroke-linecap: round;
+    stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 1.6s var(--ease) forwards; }
+  .pulse { transform-box: fill-box; transform-origin: center; stroke: var(--art-ring);
+    fill: none; animation: breathe 2.4s ease-in-out infinite; }
+  .dot { fill: var(--art-accent); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes breathe { 0%,100% { transform: scale(.82); opacity: .5; } 50% { transform: scale(1.24); opacity: 1; } }
+  .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bar code { font-family: var(--ff-mono); font-size: 11.5px; color: var(--brand-ink);
+    background: var(--surface-3); padding: 3px 8px; border-radius: 5px; }
+  .bar span { font-size: 11.5px; color: var(--dim-2); }
+  @media (prefers-reduced-motion: reduce) {
+    .contour { stroke-dashoffset: 0; animation: none !important; }
+    .pulse { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="kicker">内嵌 video 模板 · format: video</div>
+  <h1>录屏与实拍，交给<em>浏览器原生控件</em></h1>
+  <p>把下面 <code>&lt;video&gt;</code> 的 src 指向真实 MP4 / WebM，即可播放；字幕用 <code>&lt;track&gt;</code>。</p>
+
+  <div class="frame" id="frame">
+    <!-- 有片源时把这段换成 <video controls playsinline src="xxx.mp4" poster="poster.svg"></video> -->
+    <div class="poster" id="poster">
+      <svg viewBox="0 0 320 150" fill="none" aria-hidden="true">
+        <path class="grid" stroke-width="1" d="M0 30H320M0 60H320M0 90H320M0 120H320M64 0V150M128 0V150M192 0V150M256 0V150"/>
+        <path class="iso-1" stroke-width="1.6" d="M0 100C50 76 84 120 148 98S250 52 320 40"/>
+        <path class="iso-2" stroke-width="1.6" d="M0 124C54 100 88 144 152 122S254 76 320 64"/>
+        <path class="contour" d="M16 132C80 108 118 78 176 66S250 84 304 40"/>
+        <circle class="dot" cx="176" cy="66" r="4"/>
+        <circle class="pulse" cx="176" cy="66" r="14" stroke-width="1.6"/>
+      </svg>
+      <div class="tag">矢量封面占位 · 待接入真实片源</div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <code>&lt;video controls playsinline src="assets/media/xxx.mp4"&gt;</code>
+    <span>台账里把 src 填上、state 改为 published，卡片自动变成可播放</span>
+  </div>
+</div>
+<script>
+window.addEventListener("storage", function (e) {
+  if (e.key === "ogv-blog-theme" && e.newValue) {
+    document.documentElement.setAttribute("data-theme", e.newValue);
+  }
+});
+</script>
+</body>
+</html>

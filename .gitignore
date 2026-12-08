@@ -1,3 +1,11 @@
 /CNAME
 # AI 过程产物（调试截图/一次性探针脚本），有价值的结论已迁移到 docs/
 .workbuddy/artifacts/
+
+# ── 视频产线 ───────────────────────────────────────────────
+# 入库：源稿（deck.html / series.css / shots.json / cue 表 / 截图）
+# 不入库：每集的渲染产物与逐句语音缓存（可重跑，且体积大）
+video/**/out/
+video/**/assets/voice/
+# 母线 voice.wav 保留（重渲时直接复用，省一次 TTS）
+!video/**/assets/voice.wav

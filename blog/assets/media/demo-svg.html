@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SVG 动效讲解稿 · 模板</title>
+<script src="../js/theme-boot.js"></script>
+<link rel="stylesheet" href="../css/tokens.css" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--ff); overflow: hidden; }
+  .stage { height: 100%; display: flex; flex-direction: column; }
+  .canvas {
+    flex: 1; min-height: 0; padding: 4% 6% 0;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .kicker { font-family: var(--ff-mono); font-size: 11px; letter-spacing: 1.4px;
+    color: var(--brand-ink); text-transform: uppercase; margin-bottom: 8px; }
+  h1 { margin: 0 0 6px; font-size: clamp(20px, 3.2vw, 32px); letter-spacing: -.5px; }
+  h1 em { font-style: normal; color: var(--brand-ink); }
+  p { margin: 0 0 14px; color: var(--dim); font-size: clamp(12px, 1.5vw, 15px); }
+  svg { width: 100%; flex: 1; min-height: 0; }
+  .grid { stroke: var(--art-grid); }
+  .iso-1 { stroke: var(--art-line-1); } .iso-2 { stroke: var(--art-line-2); }
+  .iso-3 { stroke: var(--art-line-3); } .iso-4 { stroke: var(--art-line-4); }
+  .contour { stroke: var(--art-accent); stroke-width: 2.4; stroke-linecap: round;
+    stroke-dasharray: 900; stroke-dashoffset: 900; }
+  .play .contour { animation: draw 1.6s var(--ease) forwards; }
+  .pulse { transform-box: fill-box; transform-origin: center; stroke: var(--art-ring); fill: none; }
+  .play .pulse { animation: breathe 2.4s ease-in-out infinite; }
+  .dot { fill: var(--art-accent); }
+  .panel { fill: var(--art-card); stroke: var(--art-line-1); }
+  .ink-line { stroke: var(--art-accent); stroke-linecap: round; }
+  .soft-line { stroke: var(--art-line-2); stroke-linecap: round; }
+  .plot { fill: var(--brand-soft); stroke: var(--art-ring); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes breathe { 0%,100% { transform: scale(.82); opacity: .5; } 50% { transform: scale(1.24); opacity: 1; } }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 10px 18px;
+    border-top: 1px solid var(--line); background: var(--surface); }
+  .bar button { border: 1px solid var(--line-strong); background: var(--surface-2);
+    color: var(--ink); border-radius: 8px; padding: 5px 12px; font-size: 12px; }
+  .bar button:hover { border-color: var(--brand-line); }
+  .bar .tip { font-size: 11px; color: var(--dim-2); margin-left: auto; }
+  @media (prefers-reduced-motion: reduce) {
+    .contour { stroke-dashoffset: 0; animation: none !important; }
+    .pulse { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="canvas">
+    <div class="kicker">SVG 动效讲解稿 · 图层体系 / C2</div>
+    <h1>等深线<em>一笔笔画出来</em>，点位跟着呼吸</h1>
+    <p>纯矢量：路径描绘用 stroke-dashoffset，点位脉冲用 transform scale。颜色全部取自 CSS 变量，主题切换不需要换文件。</p>
+    <svg viewBox="0 0 736 300" fill="none" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <path class="grid" stroke-width="1" d="M0 50H736M0 100H736M0 150H736M0 200H736M0 250H736M92 0V300M184 0V300M276 0V300M368 0V300M460 0V300M552 0V300M644 0V300"/>
+      <!-- 左侧：图层树 -->
+      <rect class="panel" x="24" y="26" width="176" height="132" rx="6" stroke-width="1.2"/>
+      <path class="soft-line" stroke-width="1" d="M24 48h176"/>
+      <circle class="dot" cx="36" cy="37" r="2.6"/><circle class="soft-line" fill="none" cx="45" cy="37" r="2.6" stroke-width="1"/>
+      <path class="ink-line" stroke-width="2.4" d="M36 66h9M36 84h9M36 102h9M36 120h9M36 138h9"/>
+      <path class="soft-line" stroke-width="2.4" d="M54 66h80M54 84h58M54 102h96M54 120h44M54 138h72"/>
+      <!-- 右侧：等深线 -->
+      <path class="iso-1" stroke-width="1.6" d="M224 190C300 150 352 226 448 188S596 108 736 78"/>
+      <path class="iso-2" stroke-width="1.6" d="M224 220C304 180 360 254 456 216S604 138 736 108"/>
+      <path class="iso-3" stroke-width="1.6" d="M224 250C308 210 368 282 464 244S612 168 736 138"/>
+      <path class="iso-4" stroke-width="1.8" d="M224 280C312 240 376 310 472 272S620 198 736 168"/>
+      <path class="contour" d="M250 280C326 246 372 210 448 194S570 218 640 162 700 108 736 76"/>
+      <circle class="dot" cx="448" cy="194" r="5"/>
+      <circle class="pulse" cx="448" cy="194" r="16" stroke-width="1.6"/>
+      <circle class="pulse" cx="448" cy="194" r="29" stroke-width="1" style="animation-delay:.6s"/>
+      <circle class="dot" cx="640" cy="162" r="4"/>
+      <circle class="pulse" cx="640" cy="162" r="13" stroke-width="1.4"/>
+    </svg>
+  </div>
+  <div class="bar">
+    <button type="button" id="replay">重播动效</button>
+    <span class="tip">本页是模板：换 SVG 与文案即可做新的一集</span>
+  </div>
+</div>
+<script>
+(function () {
+  var stage = document.getElementById("stage");
+  function replay() {
+    stage.classList.remove("play");
+    void stage.offsetWidth; // 强制重排以重启动画
+    stage.classList.add("play");
+  }
+  document.getElementById("replay").addEventListener("click", replay);
+  window.addEventListener("storage", function (e) {
+    if (e.key === "ogv-blog-theme" && e.newValue) {
+      document.documentElement.setAttribute("data-theme", e.newValue);
+    }
+  });
+  replay();
+})();
+</script>
+</body>
+</html>

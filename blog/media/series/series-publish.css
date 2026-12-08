@@ -1,0 +1,123 @@
+/* ═══════════════════════════════════════════════════════════════
+   series-publish.css · 发布层补丁（1.2.0 四版审片修复）
+   -------------------------------------------------------------------
+   在 series.css / series-light.css 之后加载。产线 series.css 一行不改，
+   下次 sync-media.cjs 重跑也不会丢（发布层自有文件）。
+
+   修的四个阻塞项：
+   ① 浅色指向环几乎看不见：深绿 1.6px 压在浅地图上 → 加粗 + 白色
+      hairline + 深色投影（与深色版用深色 hairline 是同一套语法）。
+   ② 竖版 6 个环有 2 个整块落在取景外、地图大括号被隐藏 → 按探针实测
+      的竖版取景窗口（fit 0–34.1%）重映射，全部指向真实界面元素。
+   ③ 动效黑白对应：激活环的光效随主题换令牌，时序/几何/版式一律不动，
+      不碰 transform / opacity（那两个归 WAAPI 的 data-anim）。
+   ④ 片尾合规角标样式（HTML 由 sync-media.cjs 幂等注入，属内容不属控件，
+      导出态保留；BGM 开关等审片控件仍由 bgm.css 隐藏）。
+   ⚠️ 本文件不许出现写死色值之外的 px 尺寸，几何全走 var(--u)。
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── ① 浅色指向环：白描边托底，深绿主线立得住 ───────────────── */
+body[data-theme="light"] .sh-ring:not(.br){
+  border-width:calc(var(--u)*.26);
+  box-shadow:
+    0 0 0 calc(var(--u)*.11) rgba(255,255,255,.96),
+    inset 0 0 calc(var(--u)*1.1) var(--fv-hot-weak),
+    0 0 calc(var(--u)*1.5) rgba(58,116,58,.34);
+}
+body[data-theme="light"] .sh-ring.br{
+  --bw:calc(var(--u)*.30);
+  --cl:calc(var(--u)*3.2);
+  filter:
+    drop-shadow(0 0 1px rgba(255,255,255,.98))
+    drop-shadow(0 calc(var(--u)*.08) calc(var(--u)*.2) rgba(16,33,26,.6));
+}
+/* 竖版 --u 只有横版一半，产线 .26u 实测只剩 2px → 统一抬到与横版同观感。
+   产线层叠靠后，这里必须 !important 才收得住；深浅两版同一条，不改版式。 */
+fv-stage[data-format="v"] .sh-ring:not(.br){ border-width:calc(var(--u)*.40) !important }
+fv-stage[data-format="v"] .sh-ring.br{ --bw:calc(var(--u)*.40) !important }
+
+/* 白底标签再压一道细边，避免和浅地图糊成一片 */
+body[data-theme="light"] .sh-lb{
+  box-shadow:0 calc(var(--u)*.2) calc(var(--u)*.9) rgba(16,33,26,.22),
+             0 0 0 1px rgba(255,255,255,.9);
+}
+
+/* ── ② 竖版取景窗口内的指向环重映射 ─────────────────────────────
+   探针实测（900×1600）：spot [113,211,675,1239]，fit [113,211,1979,1237]
+   → 可见 = fit 的 x 0–34.1%、y 0–100%。面板占 0–18%，地图可见带 18–34%。
+   inline style 优先级最高，这里必须 !important 才能覆盖自定义属性。 */
+fv-stage[data-format="v"] #ring-basemap{
+  /* 原指地图右下「底图」按钮（竖版画外）→ 改指面板「本地图层查看」区块 */
+  --l:1% !important; --t:59% !important; --r:82% !important; --b:29% !important;
+}
+fv-stage[data-format="v"] #ring-ai{
+  /* 原指地图右下「AI」角标（竖版画外）→ 改指面板常用功能区的 AI 助手 */
+  --l:6% !important; --t:16% !important; --r:89% !important; --b:79.5% !important;
+}
+/* 地图主视图的大括号：竖版不再整块隐藏，框住可见的地图带 18–34% */
+fv-stage[data-format="v"] .sh-ring.br{
+  display:block;
+  --l:19% !important; --t:8% !important; --r:66% !important; --b:8% !important;
+  --bw:calc(var(--u)*.30); --cl:calc(var(--u)*2.4);
+}
+/* 标签：竖版统一挂环上方内侧，.lb-l 挂左侧会整块跑出画面 */
+fv-stage[data-format="v"] .sh-ring.lb-l > .sh-lb{
+  right:auto; left:0; top:auto; bottom:100%;
+  transform:none; margin:0 0 calc(var(--u)*.6) 0;
+}
+/* 竖版标签：宽度必须靠 nowrap 撑开。绝对定位 + left:100% 的 shrink-to-fit
+   在白-space:normal 下会塌到「一个汉字」宽，整条标签竖排成一列（已踩过）。 */
+fv-stage[data-format="v"] .sh-lb{
+  max-width:none; white-space:nowrap; line-height:1.3;
+}
+
+/* ── ③ 动效黑白对应：只换光效令牌，不动时序/几何 ─────────────── */
+body[data-theme="dark"] .sh-ring:not(.br).is-live{
+  box-shadow:
+    0 0 0 calc(var(--u)*.07) rgba(6,14,20,.65),
+    inset 0 0 calc(var(--u)*1.4) var(--fv-hot-weak),
+    0 0 calc(var(--u)*2.4) var(--fv-hot-glow);
+}
+body[data-theme="light"] .sh-ring:not(.br).is-live{
+  border-width:calc(var(--u)*.30);
+  box-shadow:
+    0 0 0 calc(var(--u)*.12) rgba(255,255,255,.98),
+    inset 0 0 calc(var(--u)*1.2) rgba(58,116,58,.16),
+    0 0 calc(var(--u)*1.8) rgba(58,116,58,.38);
+}
+body[data-theme="dark"] .sh-ring.br.is-live{
+  filter:drop-shadow(0 0 calc(var(--u)*1.3) var(--fv-hot-glow));
+}
+body[data-theme="light"] .sh-ring.br.is-live{
+  filter:drop-shadow(0 0 1px rgba(255,255,255,.98))
+         drop-shadow(0 0 calc(var(--u)*.32) rgba(58,116,58,.7));
+}
+
+/* ── ④ 片尾合规角标（内容层，导出成片保留）───────────────────── */
+.sh-outro{ position:relative }
+.sh-credit{
+  position:absolute; left:0; right:0;
+  bottom:calc(var(--u)*6.4);
+  width:fit-content; max-width:calc(100% - var(--u)*10); margin:0 auto;
+  display:flex; flex-wrap:wrap; justify-content:center;
+  gap:calc(var(--u)*.4) calc(var(--u)*1.4);
+  font:500 calc(var(--u)*.72*var(--ts))/1.5 var(--sans, system-ui, sans-serif);
+  letter-spacing:.01em;
+  color:var(--fv-dim);
+  text-align:center;
+}
+.sh-credit b{ font-weight:600; color:var(--fv-brand-ink) }
+.sh-credit a{
+  color:var(--fv-brand-ink); text-decoration:underline;
+  text-underline-offset:.18em; text-decoration-thickness:1px;
+}
+.sh-credit a:hover{ text-decoration-thickness:2px }
+/* 竖版：① 集号 chip 被顶部 fv-controls 压住（实测 chip y106–133 / 控件 y97–131），
+   把整块内容下推 5u；② 角标绝对定位会落进「下一集」文字里（y1392 vs 1381–1454），
+   改为跟随 .sh-end 的 grid 流程，排在「下一集」之后、字幕之上。 */
+fv-stage[data-format="v"] .sh-outro{ padding-top:calc(var(--u)*5) }
+fv-stage[data-format="v"] .sh-credit{
+  position:static; width:auto; max-width:calc(100% - var(--u)*4);
+  margin:0; bottom:auto;
+}
+@media (prefers-reduced-motion:reduce){ .sh-credit{ transition:none } }

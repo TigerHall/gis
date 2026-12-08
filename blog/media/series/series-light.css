@@ -1,0 +1,85 @@
+/* ═══════════════════════════════════════════════════════════════
+   series-light.css · 系列令牌的浅色覆盖（在 series.css 之后加载）
+   -------------------------------------------------------------------
+   dv.css 自带 body[data-theme="light"] 的根变量与组件覆盖；
+   series.css 只有深海底一套 --fv-*，这里补齐浅色，且不改产线原文件。
+   规则：#9c9 只做填充/描边，白底文字一律走深绿派生色（≥4.5:1）。
+   ⚠️ 本文件不许出现 px 尺寸，与 series.css 的几何约定保持一致。
+   ═══════════════════════════════════════════════════════════════ */
+body[data-theme="light"]{
+  /* 场景底色交给 dv.js 的主题兜底（#f7f9fc），这里只管系列色 */
+  --fv-bg:        #f7f9fc;
+  --fv-panel:     #ffffff;
+  --fv-ink:       #16211a;   /* 对白 16.9:1 */
+  --fv-dim:       #4c5d50;   /* 对白 7.2:1 */
+  --fv-brand:     #99cc99;   /* 主色不变，只作填充 / 描边 */
+  --fv-brand-ink: #3a743a;   /* 白底文字用派生深绿 5.6:1 */
+  --fv-hot:       #3a743a;   /* 指向环收进主色系，白底立得住 */
+  --fv-brand-weak: rgba(153,204,153,.20);
+  --fv-brand-line: rgba(58,116,58,.42);
+  --fv-hot-weak:   rgba(58,116,58,.10);
+  --fv-hot-line:   rgba(58,116,58,.85);
+  --fv-hot-glow:   rgba(58,116,58,.26);
+  --fv-shade:      rgba(255,255,255,.92);  /* 标签底：白底压深字 */
+  --fv-hair:       rgba(16,33,26,.14);
+
+  /* 把 dv.css 的引擎变量也对齐站点绿，避免蓝色抢戏 */
+  --acc:  #3a743a;
+  --teal: #2f6b3c;
+  --warn: #8a6210;
+  --ink:  #16211a;
+  --dim:  #4c5d50;
+  --dim2: #5c6e60;
+  --bg:   #f7f9fc;
+  --line: rgba(16,33,26,.15);
+  --panel: rgba(16,33,26,.04);
+}
+
+/* 片头/片尾：品牌字与集号在白底必须换深绿，不能用 #99cc99 */
+body[data-theme="light"] .sh-brand b,
+body[data-theme="light"] .sh-logo,
+body[data-theme="light"] .sh-ep,
+body[data-theme="light"] .sh-url i{ color:var(--fv-brand-ink); }
+body[data-theme="light"] .sh-ep{
+  background:var(--fv-brand-weak);
+  border-color:var(--fv-brand-line);
+}
+body[data-theme="light"] .sh-url{ color:var(--fv-ink); }
+
+/* 截图框：深色界面截图在白底上加一圈细边，别糊成一片 */
+body[data-theme="light"] .sh-img,
+body[data-theme="light"] .sh-thumb{
+  border-color:rgba(16,33,26,.18);
+  background:#eef4ee;
+  box-shadow:0 0 0 1px rgba(255,255,255,.7), 0 calc(var(--u)*.5) calc(var(--u)*1.6) rgba(16,33,26,.14);
+}
+body[data-theme="light"] .sh-spot{
+  border-radius:calc(var(--u)*.9);
+  background:#eef4ee;
+}
+
+/* 高亮标签：白底深字，压在截图上也读得清 */
+body[data-theme="light"] .sh-lb{
+  border-color:var(--fv-hot-line);
+  background:var(--fv-shade);
+  color:var(--fv-ink);
+  box-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(16,33,26,.18);
+}
+body[data-theme="light"] .sh-ring.br{
+  filter:drop-shadow(0 0 calc(var(--u)*.6) rgba(255,255,255,.9));
+}
+
+/* 卡片里的序号 / 说明 / 路径文字 */
+body[data-theme="light"] .sh-num{ color:var(--fv-brand-ink); }
+body[data-theme="light"] .sh-feat-txt b,
+body[data-theme="light"] .sh-ph b{ color:var(--fv-ink); }
+body[data-theme="light"] .sh-feat-txt em,
+body[data-theme="light"] .sh-pd{ color:var(--fv-dim); }
+body[data-theme="light"] .sh-thumb{ background:#eef4ee; }
+
+/* 标题压在截图上时，胶囊底从深罩改成白罩 */
+body[data-theme="light"] .sh-spot-head{
+  background:rgba(255,255,255,.92);
+  border:1px solid rgba(16,33,26,.12);
+  color:var(--fv-ink);
+}

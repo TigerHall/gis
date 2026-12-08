@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>更新日志 · 海底地质一张图</title>
+<meta name="description" content="海底地质一张图的更新日志：每次改了什么、为什么改、改前改后的差别。" />
+<link rel="icon" href="../assets/images/icon.svg" type="image/svg+xml" />
+<script src="assets/js/theme-boot.js"></script>
+<link rel="stylesheet" href="assets/css/tokens.css" />
+<link rel="stylesheet" href="assets/css/site.css" />
+<link rel="stylesheet" href="assets/vendor/github.min.css" />
+<script defer src="assets/js/ogv.js"></script>
+</head>
+<body data-page="log">
+
+<ogv-site-header></ogv-site-header>
+
+<main>
+  <section class="section section--flush">
+    <div class="wrap">
+      <ogv-section-head title="更新日志" desc="直接取自仓库 docs/CHANGELOG.md，平台的「介绍」页读的是同一份"></ogv-section-head>
+      <div id="log-list"><div class="empty">正在读取更新记录…</div></div>
+    </div>
+  </section>
+</main>
+
+<ogv-site-footer></ogv-site-footer>
+
+<script defer src="assets/vendor/marked.min.js"></script>
+<script defer src="assets/vendor/purify.min.js"></script>
+<script defer src="assets/vendor/highlight.min.js"></script>
+<script defer src="assets/js/changelog.js"></script>
+<script defer>
+/* details/summary 是原生组件：无需 JS 控制展开，只负责渲染内容 */
+window.addEventListener("DOMContentLoaded", function () {
+  var box = document.getElementById("log-list");
+  if (!window.FVLog) return;
+  FVLog.load().then(function (items) {
+    if (!items.length) { box.innerHTML = '<div class="empty">还没有更新记录。</div>'; return; }
+    box.innerHTML = items.map(function (it, i) {
+      var html = window.marked ? marked.parse(it.bodyMd || "") : "<pre>" + FVLog.esc(it.bodyMd) + "</pre>";
+      // CHANGELOG 里的图片是相对 docs/ 写的。日志页在 blog/ 下，不补前缀整页就是红叉。
+      html = html.replace(/(<img\b[^>]*\bsrc=")(?!https?:|\/\/|\/|\.\.?\/)([^"]+)(")/gi, "$1../docs/$2$3");
+      if (window.DOMPurify) html = DOMPurify.sanitize(html);
+      return '<details class="log-entry"' + (i === 0 ? " open" : "") + ">" +
+        "<summary><time>" + FVLog.esc(it.date) + "</time><div><h3>" + FVLog.esc(it.title) + "</h3>" +
+        (it.version ? '<span class="v">' + FVLog.esc(it.version) + "</span>" : "") +
+        '<span class="caret">展开</span></div></summary>' +
+        '<div class="prose">' + html + "</div></details>";
+    }).join("");
+    if (window.hljs) {
+      box.querySelectorAll("pre code").forEach(function (el) { try { hljs.highlightElement(el); } catch (e) {} });
+    }
+  }).catch(function (e) {
+    box.innerHTML = '<div class="empty">更新记录读取失败（' + FVLog.esc(e.message) + "）。本地请用 HTTP 打开。</div>";
+  });
+});
+</script>
+</body>
+</html>
