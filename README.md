@@ -89,7 +89,7 @@
 - **DSDP** — Deep Sea Drilling Project（深海钻探计划，1968-1983）
 - **ODP** — Ocean Drilling Program（大洋钻探计划，1985-2003）
 - **IODP 航次 3-13 / 13-26** — International Ocean Discovery Program（国际大洋发现计划）
-- **古生物学 PBDB** — [Paleobiology Database](https://paleobiodb.org/)（古生物学数据库）
+- **古生物采集点 (PBDB)** — [Paleobiology Database](https://paleobiodb.org/)（动态 API，230,985 条采集点）
 - **气候岩性指标** — Boucot 气候岩性指标数据（源自 PBDB）
 
 ## 技术栈

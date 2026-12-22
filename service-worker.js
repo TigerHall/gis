@@ -1,5 +1,5 @@
 // 缓存名称（更新时修改，触发缓存重建）
-const CACHE_NAME = "v3.9.5";
+const CACHE_NAME = "v3.9.8";
 
 // blog/ 是独立站（项目介绍 / 功能视频库 / 更新日志），完全不归本 SW 管：
 // 不进预缓存、不做动态缓存、不用首页兜底。
@@ -60,6 +60,7 @@ const STATIC_ASSETS = [
   "./assets/measure-tools.js",
   "./assets/scroll-gutter-guard.js",
   "./assets/geojsonloader.js",
+  "./assets/pbdb-api-layer.js",
   "./assets/geo-config.js",
   "./assets/basemap-manager.js",
   "./assets/file-handler.js",
@@ -162,6 +163,9 @@ self.addEventListener("fetch", (event) => {
   // blog/ 与 showcase/ 独立站：完全绕开 SW（见文件头的说明）
   const pathname = new URL(url).pathname;
   if (BLOG_PATH_RE.test(pathname) || SHOWCASE_PATH_RE.test(pathname)) return;
+
+  // 动态 PostGIS API 只走网络，绝不进 precache 或动态缓存（避免旧视野响应被复用）
+  if (/\/api\/pbdb\//.test(pathname)) return;
 
   // 跳过跨域请求
   if (!url.startsWith(self.location.origin)) return;

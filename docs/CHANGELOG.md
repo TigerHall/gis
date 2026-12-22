@@ -1,5 +1,54 @@
 # 更新记录
 
+## 2026-12-22 — v3.9.8：移除旧静态 PBDB 图层与 26 MB gz 数据
+
+- `assets/geo-config.js` 删除隐藏旧图层 `{ name:'古生物学 PBDB', file:'PBDB.geojson', hidden:true }`，并删除 `assets/geojson/PBDB.geojson.gz`（26 MB）；PBDB 数据统一由「古生物 → 古生物采集点 (PBDB)」动态 API 图层提供。
+- 同步 `about.html`、`README.md`、`docs/static-vector-help.md` 清单；`service-worker.js` `CACHE_NAME` `v3.9.7 → v3.9.8`（避免旧缓存仍引用已删文件）。
+
+## 2026-12-22 — v3.9.7：修复 PBDB 弹窗「📋 详情」按钮取不到属性
+
+- `assets/pbdb-api-layer.js`：`render()` 给每个 `circleMarker` 挂标准 `m.feature = f`；全局 popup「📋 详情」按钮从 `popup._source.feature` 读取属性、借 `_featureCache` 反查图层，点位态可正常打开 17 字段要素详情面板（聚合态亦显示聚合属性）。
+- `service-worker.js`：`CACHE_NAME` `v3.9.6 → v3.9.7`。
+
+## 2026-12-22 — v3.9.6：PBDB 古生物采集点接入 PostGIS 动态 API 图层
+
+> 后端 `https://api.dupal.cn/api/pbdb/collections`（230,985 条，PostGIS 3.4）已上线；前端不再加载整份 GeoJSON，改为按当前视野 + 缩放级别实时请求。API 地址仅出现在 `assets/geo-config.js` 一处。
+
+### 起因 / 为什么要改
+
+- PBDB 全量数据约 293 MB，静态预载不现实；后端提供只读 GeoJSON API（`bbox`/`zoom`/`limit`，`zoom<6` 自动网格聚合，`zoom≥6` 返回单点），前端需要一套配置驱动的按需图层适配器。
+
+### 实现
+
+- 新增 `assets/pbdb-api-layer.js`（`PBDBApiLayer`，无构建依赖）：`L.canvas()` 渲染；聚合点半径 `max(5,min(28,3+log10(count+1)*7))`、`color:#0b5`、`fillOpacity:0.25`，点位半径 4、`color:#f04`、`fillOpacity:0.7`；250ms 防抖 + `AbortController` + 8s 超时 + `lastKey` 去重（失败清空允许重试）；429 提示「请求过于频繁」并冷却 60s；渲染异常与网络失败分离，失败保留旧图层；弹窗按字段表渲染、空值不显示、所有值 HTML 转义（历史 `lithology_1` 带引号）。
+- `assets/geo-config.js` ③ 段新增「古生物」组与 `{ name:'古生物采集点 (PBDB)', apiType:'pbdb', api:'https://api.dupal.cn/api/pbdb/collections', ... }`；全站 API 地址唯一真源。
+- `assets/geojsonloader.js` 新增 `apiLayerMap` / `apiConfigMap`，按 `apiType` 分流生命周期：`loadGeoJSONLayer` → `enable()`、`removeGeoJSONLayer` → `disable()`（含中断在途请求）、`applyLayerOpacity` / `reloadLayerWithNewMode` → `setOpacity()` / `setStyle()`、`downloadLayerGeoJson` → 按当前视野 `zoom≥6&cluster=0&limit=20000` 导出 `PBDB_YYYYMMDD.geojson`（`meta.truncated` 提示仅导出前 N 条）。点位模式写入 `featureCache[checkboxId]` 供 `feature-panel` 使用；视野数据不写 IDB 搜索索引，聚合态清缓存。设置弹窗在 `zoom<6` 禁用字段着色/字段筛选并提示放大到 6 级以上。
+- `index.html` 在 `geojsonloader.js` 前引入适配器；`service-worker.js` 预缓存新脚本、显式跳过 `/api/pbdb/`、`CACHE_NAME` `v3.9.5 → v3.9.6`；`assets/geojsonloader.css` 新增 `.pbdb-popup` 窄屏样式。
+
+### 关键坑
+
+| 问题 | 根因 | 修法 |
+|---|---|---|
+| API 回调报 `fireLoadedCallback is not defined` | 该函数原本嵌套在 `loadGeoJSONLayer` 函数体内 | 提升到 `waitForMap` 作用域 |
+| 字段分色点了无效 | `GeoUtils.getFieldColorPalette` 只读已填充的调色板，动态图层从未生成过 | 改用 `GeoUtils.getFeatureColorByField(p, field, idx)` 自动生成 |
+
+### 验证
+
+Edge + Playwright 本地实测 21 项主验收 + 3 项补充全部通过：z=3 全球 207 个绿色聚合点（`limit=1500`）；z=5 中国 231 个聚合点；连续 8 次移动合并为 1 个请求、最大在途 1；z=7 中国 1164 个红色点位并注册进 `featureCache`；弹窗字段齐全、`lithology_1` 引号转义为 `&quot;`；透明度 0.85→0.5 后聚合/点位 `fillOpacity` 同步为 0.125/0.35；z<6 字段着色禁用并提示、z≥6 选 `environment` 分色生效；下载 `PBDB_20261222.geojson`（1164 features）；取消勾选后 0 新请求；断网失败提示 + 恢复后重试成功；429 冷却 60s 期间仅 1 次请求；跨 180°/世界副本 bbox 直接交 API；快速拖动缩放 20 次无重复图层；390px 窄屏 popup 宽 198px；刷新后按现有逻辑恢复勾选；SW 缓存中无 `/api/pbdb/` 条目。
+
+### 变更文件
+
+- `assets/pbdb-api-layer.js`（新增）
+- `assets/geo-config.js`
+- `assets/geojsonloader.js`
+- `assets/geojsonloader.css`
+- `index.html`
+- `service-worker.js`（`CACHE_NAME` v3.9.5 → v3.9.6）
+- `docs/static-vector-help.md`
+- `docs/CHANGELOG.md`
+
+---
+
 ## 2026-10-27 — v3.9.3：语音输入 + 输入框重做（浮层）；出图点大小/聚类对齐屏幕；出图模板
 
 > 改 `assets/ai-chat.js` / `assets/ai-chat.css` / `assets/map-export.js` / `assets/map-export-ui.js` / `assets/map-export.css`。

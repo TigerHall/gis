@@ -250,8 +250,12 @@
     const searchIndexMap = {}; // 倒排索引：{ checkboxId: { tokens: { tok: [idx, ...] }, features: [...] } }
     const featureCache = {}; // 要素数据缓存：{ checkboxId: features[] }，独立于索引，保证要素搜索始终可用
     const _layerIdByFileName = {}; // fileName → checkboxId 反向映射（供 feature-panel 使用）
+    const apiLayerMap = {}; // checkboxId → 动态 API 图层适配器实例
+    const apiConfigMap = {}; // checkboxId → geo-config 中带 apiType 的图层配置
     window._featureCache = featureCache;
     window._layerIdByFileName = _layerIdByFileName;
+    window._ogv_apiConfigMap = apiConfigMap;
+    window._ogv_apiLayerMap = apiLayerMap;
     // ========== Cesium 3D 状态桥接 ==========
     // 将内部状态暴露给 CesiumGeoJsonAdapter 读取（只读引用，不修改原对象）
     window._ogv_layerColorMap = layerColorMap;
@@ -1589,7 +1593,194 @@
       txt.title = detail ? "加载进度：" + label + "（" + detail + "）" : label;
     }
 
+    // ========== 动态 API 图层（配置驱动，不读 .geojson.gz）==========
+    function fireLoadedCallback(checkboxId) {
+      if (_loadedCallbacks[checkboxId]) {
+        _loadedCallbacks[checkboxId]();
+        delete _loadedCallbacks[checkboxId];
+      }
+    }
+
+    function isApiLayer(checkboxId) {
+      return !!apiConfigMap[checkboxId];
+    }
+
+    function apiToast(msg, duration) {
+      if (typeof window.showToast === "function") {
+        window.showToast(msg, { duration: duration || 3500 });
+      }
+    }
+
+    function enableApiLayer(checkboxId) {
+      var cfg = apiConfigMap[checkboxId];
+      if (!cfg) return;
+      var op =
+        layerOpacityMap[checkboxId] !== undefined
+          ? layerOpacityMap[checkboxId]
+          : 0.8;
+      var settings = loadLayerSettings(checkboxId) || {};
+      var mode = colorMode[checkboxId] || settings.colorMode || "single";
+      var field = fieldKey[checkboxId] || settings.colorField || "";
+      var adapter = apiLayerMap[checkboxId];
+
+      if (adapter) {
+        adapter.enable();
+        adapter.setStyle({
+          colorMode: mode,
+          color: layerColorMap[checkboxId],
+          field: field,
+          opacity: op,
+        });
+        updateLayerItemStatus(checkboxId, "loaded");
+        return;
+      }
+      if (typeof window.PBDBApiLayer !== "function") {
+        console.warn("[GeoJSONLoader] 动态 API 图层适配器未加载:", checkboxId);
+        updateLayerItemStatus(checkboxId, "error");
+        apiToast("动态图层适配器未就绪");
+        return;
+      }
+
+      var firstData = true;
+      adapter = new window.PBDBApiLayer(map, {
+        api: cfg.api,
+        checkboxId: checkboxId,
+        colorMode: mode,
+        colorField: field,
+        color: layerColorMap[checkboxId],
+        colorCluster: cfg.colorCluster || "#0b5",
+        colorPoint: cfg.colorPoint || "#f04",
+        clusterBelowZoom: cfg.clusterBelowZoom != null ? cfg.clusterBelowZoom : 6,
+        limitCluster: cfg.limitCluster != null ? cfg.limitCluster : 1500,
+        limitPoints: cfg.limitPoints != null ? cfg.limitPoints : 4000,
+        maxZoomLimit: cfg.maxZoomLimit != null ? cfg.maxZoomLimit : 5000,
+        debounceMs: cfg.debounceMs != null ? cfg.debounceMs : 250,
+        timeoutMs: cfg.timeoutMs != null ? cfg.timeoutMs : 8000,
+        opacity: op,
+        source: cfg.source || "",
+        sourceShort: cfg.sourceShort || cfg.source || "",
+        onData: function (features, meta, clustered) {
+          updateLayerItemStatus(checkboxId, "loaded");
+          updateLayerProgress(checkboxId, null);
+          if (clustered) {
+            // 聚合点不是真实采集点，不进要素缓存/索引
+            delete featureCache[checkboxId];
+            delete searchIndexMap[checkboxId];
+            var badge = document.querySelector(
+              '.layer-item[data-layer-id="' + checkboxId + '"] .ft-count',
+            );
+            if (badge) {
+              badge.textContent =
+                "(" +
+                (meta && meta.total != null ? meta.total : features.length) +
+                " 个采集点)";
+            }
+          } else {
+            features.forEach(function (f, idx) {
+              f._featureIndex = idx;
+              if (!f.properties) f.properties = {};
+              f.properties._featureIndex = idx;
+            });
+            // 视野是动态的：只更新 featureCache，供 feature-panel / 属性表使用，
+            // 不写 IDB 搜索索引，避免旧视野的索引污染后续搜索
+            featureCache[checkboxId] = features;
+            delete searchIndexMap[checkboxId];
+            updateLayerCount(checkboxId, features);
+          }
+          scheduleLegendRefresh();
+          if (firstData) {
+            firstData = false;
+            fireLoadedCallback(checkboxId);
+          }
+        },
+        onTruncated: function (meta) {
+          apiToast(
+            "当前视野数据较多，仅显示前 " + (meta && meta.returned) + " 条",
+          );
+        },
+        onError: function (err) {
+          updateLayerProgress(checkboxId, null);
+          updateLayerItemStatus(checkboxId, "error");
+          apiToast(
+            "PBDB 数据加载失败：" +
+              (err && err.message ? err.message : "网络错误"),
+          );
+        },
+      });
+      apiLayerMap[checkboxId] = adapter;
+      layerCache[checkboxId] = adapter.layer;
+      _geomTypeCache[cfg.api.split("/").pop() || checkboxId] = "point";
+      updateLayerItemStatus(checkboxId, "loading");
+      adapter.enable();
+    }
+
+    function disableApiLayer(checkboxId) {
+      var adapter = apiLayerMap[checkboxId];
+      if (adapter) {
+        adapter.disable();
+        delete apiLayerMap[checkboxId];
+      }
+      delete layerCache[checkboxId];
+      delete featureCache[checkboxId];
+      delete searchIndexMap[checkboxId];
+      if (window.CesiumViewer && window.CesiumViewer.isActive) {
+        window.CesiumViewer.removeLayer(checkboxId);
+      }
+    }
+
+    function downloadApiLayerGeoJson(checkboxId) {
+      var cfg = apiConfigMap[checkboxId];
+      if (!cfg || !cfg.api) return;
+      var b = map.getBounds();
+      var bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]
+        .map(function (v) {
+          return Number(v).toFixed(4);
+        })
+        .join(",");
+      var z = Math.max(
+        cfg.clusterBelowZoom != null ? cfg.clusterBelowZoom : 6,
+        Math.round(map.getZoom()),
+      );
+      var url =
+        cfg.api +
+        "?bbox=" +
+        encodeURIComponent(bbox) +
+        "&zoom=" +
+        z +
+        "&cluster=0&limit=20000";
+      apiToast("正在导出当前视野采集点…", 2000);
+      fetch(url)
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (gj) {
+          var feats = (gj && gj.features) || [];
+          var d = new Date();
+          var stamp =
+            d.getFullYear() +
+            String(d.getMonth() + 1).padStart(2, "0") +
+            String(d.getDate()).padStart(2, "0");
+          var prefix = cfg.downloadName || "PBDB";
+          triggerDownload(
+            { type: "FeatureCollection", features: feats },
+            prefix + "_" + stamp + ".geojson",
+          );
+          if (gj && gj.meta && gj.meta.truncated) {
+            apiToast("仅导出当前视野前 " + feats.length + " 条", 4500);
+          }
+        })
+        .catch(function (err) {
+          console.warn("[GeoJSONLoader] 导出 API 图层失败:", err);
+          apiToast("导出失败：" + (err && err.message ? err.message : "网络错误"));
+        });
+    }
+
     function loadGeoJSONLayer(filePath, checkboxId, fitBoundsAfterLoad) {
+      if (isApiLayer(checkboxId)) {
+        enableApiLayer(checkboxId);
+        return;
+      }
       // 根据优先级计算回退路径
       var localFallback = null;
       if (filePath.startsWith("http")) {
@@ -1757,13 +1948,6 @@
         }
       }
 
-      function fireLoadedCallback(checkboxId) {
-        if (_loadedCallbacks[checkboxId]) {
-          _loadedCallbacks[checkboxId]();
-          delete _loadedCallbacks[checkboxId];
-        }
-      }
-
       var onProgress = function (p) {
         updateLayerProgress(checkboxId, p);
       };
@@ -1907,6 +2091,11 @@
     // 确保单个图形（三角形/星/热点等）也能即时响应透明度调整。
     function applyLayerOpacity(layer, op) {
       if (!layer) return;
+      // 动态 API 图层自持基准透明度（聚合 0.25 / 点位 0.7），不能整体覆盖
+      if (layer._pbdbApiLayer) {
+        layer._pbdbApiLayer.setOpacity(op);
+        return;
+      }
       // 跳过线要素透明热区线：它本身 opacity 必须恒为 0，
       // 若被 setStyle 调成 op 会露出一条粗黑线
       if (layer._isHitLayer) return;
@@ -1961,6 +2150,24 @@
       newOpacity,
       forceRebuild,
     ) {
+      // 动态 API 图层：只改样式，不走静态 GeoJSON 重建
+      var _apiAdapter = apiLayerMap[checkboxId];
+      if (_apiAdapter) {
+        colorMode[checkboxId] = newMode;
+        if (newMode === "single" && newColor)
+          layerColorMap[checkboxId] = newColor;
+        if (newMode === "field") fieldKey[checkboxId] = newField;
+        if (newOpacity !== undefined) layerOpacityMap[checkboxId] = newOpacity;
+        _apiAdapter.setStyle({
+          colorMode: newMode,
+          color: newColor,
+          field: newField,
+          opacity: newOpacity,
+        });
+        scheduleLegendRefresh();
+        return;
+      }
+
       // 先记录旧值，用于判断 3D 是否可以走「只改透明度」的轻量路径
       var oldMode = colorMode[checkboxId];
       var oldColor = layerColorMap[checkboxId];
@@ -2334,6 +2541,14 @@
     }
 
     function removeGeoJSONLayer(checkboxId) {
+      if (isApiLayer(checkboxId)) {
+        clearHighlight(checkboxId);
+        disableApiLayer(checkboxId);
+        var cbApi = document.getElementById(checkboxId);
+        if (cbApi) cbApi.style.background = "#fff";
+        updateLayerItemStatus(checkboxId, "idle");
+        return;
+      }
       clearHighlight(checkboxId);
       // 通知 3D 引擎移除图层（如果已激活）
       if (window.CesiumViewer && window.CesiumViewer.isActive) {
@@ -2593,6 +2808,11 @@
 
     // ========== 下载图层 GeoJSON ==========
     function downloadLayerGeoJson(checkboxId, filePath, layerName) {
+      // 动态 API 图层：按当前视野重新请求点位并拼 FeatureCollection 导出
+      if (isApiLayer(checkboxId)) {
+        downloadApiLayerGeoJson(checkboxId);
+        return;
+      }
       // 用户上传图层：直接从内存取原始数据
       if (userLayerGeoJson[checkboxId]) {
         var gd = userLayerGeoJson[checkboxId].geoJsonData;
@@ -2703,11 +2923,14 @@
       fields,
       userLabelField,
       isPointLayer,
+      apiMode,
     ) {
-      const mode =
-        colorMode[checkboxId] ||
-        defaultColorModeMap[checkboxId] ||
-        "sequential";
+      const apiLocked = !!(apiMode && apiMode.restricted);
+      const mode = apiLocked
+        ? "single"
+        : colorMode[checkboxId] ||
+          defaultColorModeMap[checkboxId] ||
+          "sequential";
       const currentField =
         fieldKey[checkboxId] || defaultColorFieldMap[checkboxId] || "";
       const currentColor = layerColorMap[checkboxId] || "#8B4513";
@@ -2736,6 +2959,10 @@
 
       return `
         <div class="color-settings-panel">
+          ${
+            apiMode
+              ? ""
+              : `
           <div class="dlg-name-field-row">
             <label class="dlg-name-field-label">名称字段：</label>
             <div class="dlg-name-field-controls">
@@ -2745,21 +2972,27 @@
               <button class="dlg-btn dlg-btn-sm" id="dlgNameFieldReset" title="恢复默认字段">恢复默认</button>
             </div>
           </div>
-          <hr class="dlg-section-divider">
+          <hr class="dlg-section-divider">`
+          }
           <div class="color-mode-group">
             <label class="color-mode-option">
               <input type="radio" name="dlgColorMode" value="single" ${mode === "single" ? "checked" : ""}>
               <span>单一颜色</span>
             </label>
             <label class="color-mode-option">
-              <input type="radio" name="dlgColorMode" value="sequential" ${mode === "sequential" ? "checked" : ""}>
+              <input type="radio" name="dlgColorMode" value="sequential" ${mode === "sequential" ? "checked" : ""} ${apiLocked ? "disabled" : ""}>
               <span>内部多颜色（全部不同）</span>
             </label>
             <label class="color-mode-option">
-              <input type="radio" name="dlgColorMode" value="field" ${mode === "field" ? "checked" : ""}>
+              <input type="radio" name="dlgColorMode" value="field" ${mode === "field" ? "checked" : ""} ${apiLocked ? "disabled" : ""}>
               <span>内部多颜色（按字段分色）</span>
             </label>
           </div>
+          ${
+            apiMode && apiMode.hint
+              ? `<div style="font-size:11px;color:#8a6210;margin-top:6px;">${apiMode.hint}</div>`
+              : ""
+          }
           <div id="dlgSingleColorPanel" style="display:${mode === "single" ? "block" : "none"};margin-top:10px;">
             <label style="font-size:12px;color:#555;">选择颜色：</label>
             <input type="color" id="dlgColorPicker" value="${currentColor}" style="margin-left:8px;cursor:pointer;">
@@ -2828,6 +3061,7 @@
       fields,
       userLabelField,
       isPointLayer,
+      apiMode,
     ) {
       return `
         <div class="layer-dialog-content">
@@ -2835,7 +3069,7 @@
             <h3>⚙️ ${layerName}</h3>
             <button class="dialog-close" id="dlgCloseBtn">&times;</button>
           </div>
-          <div class="dlg-tab-content">${getColorPanelHTML(checkboxId, fields, userLabelField, isPointLayer)}</div>
+          <div class="dlg-tab-content">${getColorPanelHTML(checkboxId, fields, userLabelField, isPointLayer, apiMode)}</div>
           <div class="dialog-footer">
             <button class="dlg-btn dlg-btn-secondary" id="dlgCancelBtn">取消</button>
             <button class="dlg-btn dlg-btn-primary" id="dlgConfirmBtn">确认</button>
@@ -2850,9 +3084,26 @@
         _layerDialog = null;
       }
 
+      var apiCfg = apiConfigMap[checkboxId] || null;
+      var apiMode = null;
+      if (apiCfg) {
+        var threshold =
+          apiCfg.clusterBelowZoom != null ? apiCfg.clusterBelowZoom : 6;
+        var restricted = Math.round(map.getZoom()) < threshold;
+        apiMode = {
+          restricted: restricted,
+          hint: restricted
+            ? "当前为聚合视图，字段着色与字段筛选请放大到 " +
+              threshold +
+              " 级以上使用"
+            : "按当前视野点位设置字段着色；字段筛选可在属性表中使用",
+        };
+      }
+
       function showDialog(fields, featuresData, userLabelField) {
-        // 判断是否为点要素图层（仅点图层显示图标设置）
+        // 判断是否为点要素图层（仅点图层显示图标设置）；API 图层无图标设置
         var isPointLayer =
+          !apiCfg &&
           featuresData &&
           featuresData.some(function (f) {
             var t = ((f.geometry && f.geometry.type) || "").toLowerCase();
@@ -2874,6 +3125,7 @@
           fields,
           userLabelField,
           isPointLayer,
+          apiMode,
         );
         document.body.appendChild(dlg);
         _layerDialog = dlg;
@@ -3219,6 +3471,12 @@
       var si = searchIndexMap[checkboxId];
       if (si && si.features) {
         loadFieldsAndShow({ type: "FeatureCollection", features: si.features });
+      } else if (apiCfg) {
+        // 动态 API 图层：字段来自当前视野已加载的点位缓存
+        loadFieldsAndShow({
+          type: "FeatureCollection",
+          features: featureCache[checkboxId] || [],
+        });
       } else if (filePath) {
         function doFetch(p) {
           fetchGzGeoJSON(p).then(loadFieldsAndShow);
@@ -3514,14 +3772,20 @@
         // geo-config 的 layer.hidden：单图层不在面板渲染，也不注册搜索索引
         if (layerConfig.hidden) return false;
         var idx = globalLayerIndex++;
+        var isApi = !!layerConfig.apiType;
         var stableName = makeLayerStableId(
           layerConfig.name,
-          layerConfig.file || layerConfig.url,
+          layerConfig.file || layerConfig.url || layerConfig.api,
         );
         var checkboxId = "layer_" + stableName;
-        var fullPath = window.geoJsonPrimaryPath + layerConfig.file;
-        var fileName = layerConfig.file;
-        _layerIdByFileName[fileName] = checkboxId;
+        var fullPath = isApi
+          ? layerConfig.api
+          : window.geoJsonPrimaryPath + layerConfig.file;
+        var fileName = isApi
+          ? layerConfig.downloadName || (layerConfig.api || "").split("/").pop()
+          : layerConfig.file;
+        if (fileName) _layerIdByFileName[fileName] = checkboxId;
+        if (isApi) apiConfigMap[checkboxId] = layerConfig;
         var fixedColor = layerConfig.color || window.GeoUtils.getFixedColor(idx);
         layerColorMap[checkboxId] = fixedColor;
         // 点图标尺寸：geo-config.js 的 iconSize 作为默认值。
@@ -3585,7 +3849,7 @@
             layerLabel: layerConfig.name,
             groupName: groupName,
             checkboxId: checkboxId,
-            fileName: fileName,
+            fileName: isApi ? null : fileName,
             searchPriority: !!layerConfig.searchPriority,
           });
         }
@@ -3677,6 +3941,7 @@
       // 使其即使未勾选也能被搜索（如海底地名集 Gazetteer_*）
       function initPrioritySearchIndices() {
         Object.keys(layerSearchPriorityMap).forEach(function (cbId) {
+          if (isApiLayer(cbId)) return; // 动态 API 图层不走静态 gz 索引
           if (searchIndexMap[cbId]) return; // 已建好（如用户已勾选加载过）
           var cb = document.getElementById(cbId);
           if (!cb || !cb.value) return;
@@ -6343,6 +6608,21 @@
             window.showToast("该图层没有要素数据", { duration: 3000 });
           }
         }
+      }
+
+      if (isApiLayer(layerId)) {
+        if (feats && feats.length) {
+          _openWith(feats);
+        } else if (typeof window.showToast === "function") {
+          var thr =
+            apiConfigMap[layerId].clusterBelowZoom != null
+              ? apiConfigMap[layerId].clusterBelowZoom
+              : 6;
+          window.showToast("请放大到 " + thr + " 级以上并勾选图层加载点位", {
+            duration: 3000,
+          });
+        }
+        return;
       }
 
       if (feats && feats.length) {

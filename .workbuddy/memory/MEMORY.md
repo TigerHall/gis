@@ -22,6 +22,7 @@
 - ⚠️ **世界副本护栏 `fitBounds({animate:false})`**：动画期 `getBounds()` 是中间态（实测停 1.61/653°）；第三方定位用 `_clampWorldSpanSoon`（`moveend` 后量 + 6s 兜底）。
 - `geo-config.js` 七段：①`SITE_CONFIG` ①-2`MAP_CONFIG` ①-3`BASEMAP_CONFIG` ①-4`POLAR_CONFIG` ②路径 ③`geoJsonGroups` ④`PLACE_REGISTRY`；须先于 `geojsonloader.js`/`basemap-manager.js`。
 - **加图层 = 2 处**：`assets/geojson/*.geojson.gz` + ③段一条（gzip 不进 SW）。清单消费 5 处（`geojsonloader.js` 4 + `app.js:466`）；`window.geoJsonGroups ||= []` 兜底别删。
+- **动态 API 图层**（`apiType`）：不读 gz，`api` 地址只写 ③ 段；`assets/pbdb-api-layer.js` + `geojsonloader.js` 的 `apiLayerMap`/`apiConfigMap` 按 `apiType` 分流；视野数据只写 `featureCache`、不写 IDB 索引，聚合态清缓存；字段着色用 `GeoUtils.getFeatureColorByField`（`getFieldColorPalette` 只读已填表）。
 - ✅ **组内可挂小分组**：`subgroups` 可无限递归，DOM 沿用 `.layer-group`。⚠️ 假设只有一层的老逻辑要逐级向上改（`closest()` 只给最近一层）：`expandToLayerGroup`、`updateLayerItemStatus`、Ctrl+点判据、`getLayerPopupConfig`；搜索按完整路径注册。
 - ⚠️ **map 引用三类**：`geojsonloader.js` 用全局 `map`（跟随）；`basemap-manager.js:21`/`feature-panel.js:11` 是**加载期快照** → 换实例必须 rebind；`app.js:548/605/618` 函数内读，安全。
 - ⚠️ **`map.getBounds()` 不可信**（不 wrap；极地退化成零高度线）→ 视口裁剪**一律像素坐标**。

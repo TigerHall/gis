@@ -50,6 +50,13 @@
  *                    注：数据值一律按纯文本渲染，字段里混进的 HTML 标签会被剥掉，
  *                        不会当标记执行（也不会去下载里面的外链图片）
  * cesium          |  否  | 3D 专属：{ extrudeHeight, clampToGround, pointPixelSize, groundMode }
+ * apiType         |  否  | 动态 API 图层类型（如 "pbdb"）；设置后本项不读 file，改走 API 适配器
+ * api             |  否  | apiType 图层的 HTTPS 接口地址（全站唯一出现处）
+ * sourceShort     |  否  | API 图层弹窗底部的简短来源标注（缺省用 source）
+ * downloadName    |  否  | API 图层下载 GeoJSON 的文件名前缀（默认 "PBDB"）
+ * clusterBelowZoom|  否  | API 图层聚合/点位切换阈值，默认 6
+ * limitCluster / limitPoints / maxZoomLimit
+ *                 |  否  | API 图层单次请求上限（默认 1500 / 4000 / 5000）
  *
  * ==========================================================
  * 📌 分组与小分组（③ 里 group 这一层）
@@ -1075,9 +1082,8 @@
           ],
         },
       ],
-      // 以下两个图层暂与海洋地质主题无关（古生物 / 气候岩性指标），先隐藏保留
+      // 以下图层暂与海洋地质主题无关，先隐藏保留
       layers: [
-        { name: "古生物学 PBDB", file: "PBDB.geojson", hidden: true },
         { name: "气候岩性指标 PBDB", file: "Boucot.geojson", hidden: true },
       ],
     },
@@ -1240,6 +1246,28 @@
         //   labelField: "name_zh",
         //   source: "https://www.naturalearthdata.com/",
         // },
+      ],
+    },
+    // 动态 PostGIS API 图层：不读 .geojson.gz，按当前视野与缩放级别实时请求
+    {
+      groupName: "古生物",
+      layers: [
+        {
+          name: "古生物采集点 (PBDB)",
+          apiType: "pbdb",
+          api: "https://api.dupal.cn/api/pbdb/collections",
+          color: "#E63946",
+          colorMode: "single",
+          source: "Paleobiology Database (PBDB) — 采集点，230,985 条",
+          sourceShort: "Paleobiology Database (PBDB)",
+          selectable: true,
+          defaultOpacity: 0.85,
+          downloadName: "PBDB",
+          clusterBelowZoom: 6,
+          limitCluster: 1500,
+          limitPoints: 4000,
+          maxZoomLimit: 5000,
+        },
       ],
     },
     // 测试数据整组隐藏（PIC 45 万点仅用于压力测试，不对公众开放）

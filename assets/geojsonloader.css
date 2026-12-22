@@ -541,3 +541,40 @@ body.ogv-drawing .leaflet-map-pane .hit-area {
 .leaflet-pm-toolbar .leaflet-pm-icon-clear-measure {
   background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path fill='%235B5B5B' d='M9 3h6l.8 1.6H20v1.9H4V4.6h4.2L9 3zm-2.6 5h11.2l-.9 12.2A1.9 1.9 0 0 1 14.8 22H9.2a1.9 1.9 0 0 1-1.9-1.8L6.4 8zm3.1 2v9h1.6v-9H9.5zm3.4 0v9h1.6v-9h-1.6z'/></svg>");
 }
+
+/* 动态 API 图层弹窗（窄屏不溢出，长字符串可断行） */
+.pbdb-popup {
+  max-width: min(320px, calc(100vw - 48px));
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pbdb-popup b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.pbdb-popup table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.pbdb-popup th,
+.pbdb-popup td {
+  padding: 2px 4px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+  word-break: break-word;
+}
+.pbdb-popup th {
+  width: 72px;
+  font-weight: 600;
+  color: var(--text-dim, #666);
+}
+.pbdb-popup-src,
+.pbdb-popup-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.65;
+}
