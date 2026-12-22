@@ -55,8 +55,11 @@
  * sourceShort     |  否  | API 图层弹窗底部的简短来源标注（缺省用 source）
  * downloadName    |  否  | API 图层下载 GeoJSON 的文件名前缀（默认 "PBDB"）
  * clusterBelowZoom|  否  | API 图层聚合/点位切换阈值，默认 6
+ * colorCluster    |  否  | API 图层聚类圈颜色，缺省取本图层 color
  * limitCluster / limitPoints / maxZoomLimit
  *                 |  否  | API 图层单次请求上限（默认 1500 / 4000 / 5000）
+ * 注：API 图层复用静态点图层的全部样式字段（color / colorMode / colorField /
+ *     icon / iconSize / labelField / defaultOpacity），聚合圈中心显示 count 数字
  *
  * ==========================================================
  * 📌 分组与小分组（③ 里 group 这一层）
@@ -1251,6 +1254,7 @@
           api: "https://api.dupal.cn/api/pbdb/collections",
           color: "#E63946",
           colorMode: "single",
+          labelField: "collection_name",
           source: "Paleobiology Database (PBDB) — 采集点，230,985 条",
           sourceShort: "Paleobiology Database (PBDB)",
           selectable: true,

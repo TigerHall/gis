@@ -3439,12 +3439,12 @@
   //  右下角悬浮球（与 Leaflet 图层控件同列）
   // ─────────────────────────────────────────────
   /**
-   * 做成 L.Control 而不是 position:fixed 的裸 div：
-   *   · 右下角已经有一摞 Leaflet 控件（图层切换），L.Control 会**自动排在它们上面**，
-   *     不用手算 bottom 像素，也不会和 3D/极地视图的控件打架；
+   * 做成与图层控件同族的 `leaflet-bar` 方块控件（参考 tthh 的 L.Control.AIChatEntry）：
+   *   · 复用 Leaflet 原生的圆角/边框/阴影，尺寸跟随图层控件（36 / touch 44）；
+   *   · 由 L.Control 自动排在右下角，不用手算 bottom 像素；
    *   · 自带 disableClickPropagation，点它不会顺手把地图拖走。
    * 「地图设置 → AI 悬浮球」开关控制它的存在（app.js toggleConfig）；
-   * 面板打开时把它藏起来（面板自己有关闭按钮，右下角不要再压一个小球）。
+   * 面板打开时把它藏起来（面板自己有关闭按钮，右下角不要再压一个按钮）。
    */
   var _fab = null;
   var _fabWanted = true;
@@ -3454,17 +3454,25 @@
     var Fab = L.Control.extend({
       options: { position: "bottomright" },
       onAdd: function () {
-        var box = L.DomUtil.create("div", "ogv-ai-fab leaflet-control");
-        var btn = L.DomUtil.create("button", "ogv-ai-fab-btn", box);
-        btn.type = "button";
+        var box = L.DomUtil.create("div", "leaflet-bar ogv-ai-fab");
+        var btn = L.DomUtil.create("a", "ogv-ai-fab-btn", box);
+        btn.href = "#";
         btn.title = "AI 助手（Ctrl/⌘ + K）";
+        btn.setAttribute("role", "button");
+        btn.setAttribute("tabindex", "0");
         btn.setAttribute("aria-label", "打开 AI 助手");
         btn.innerHTML = '<span class="ogv-ai-fab-ico" aria-hidden="true">🤖</span>';
         L.DomEvent.disableClickPropagation(box);
         L.DomEvent.disableScrollPropagation(box);
-        L.DomEvent.on(btn, "click", function (ev) {
+        function onActivate(ev) {
           L.DomEvent.stop(ev);
           toggle();
+        }
+        L.DomEvent.on(btn, "click", onActivate);
+        L.DomEvent.on(btn, "keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") {
+            onActivate(ev);
+          }
         });
         return box;
       },

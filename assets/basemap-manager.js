@@ -32,6 +32,54 @@
   // 统一存储层（geo-utils.js，index.html 第 16 行，早于本模块）
   var S = window.OGVStorage;
 
+  // Leaflet 1.9 的 Layers.expand() 用 map.getSize().y - (container.offsetTop + 50)
+  // 估算可用高度；bottomright 是 bottom 对齐容器，offsetTop 相对该容器（为 0），
+  // 同角叠加 AI 控件时会多算一段，导致「更多底图」展开顶到屏幕边缘。
+  // 改为按控件自身 bottom 到视口顶的真实距离计算。
+  (function patchLayersExpand() {
+    var orig = L.Control.Layers.prototype.expand;
+    if (!orig || orig.__ogvPatched) return;
+    function fitSection(ctrl) {
+      var sec = ctrl._section;
+      if (!sec || !ctrl._container) return;
+      sec.style.height = "";
+      // 扣掉控件自身的 padding / border，保证整个控件顶边留出 12px
+      var chromeH = ctrl._container.offsetHeight - sec.clientHeight;
+      var avail = Math.max(
+        120,
+        Math.floor(ctrl._container.getBoundingClientRect().bottom - 12 - chromeH),
+      );
+      if (sec.scrollHeight > avail) {
+        L.DomUtil.addClass(sec, "leaflet-control-layers-scrollbar");
+        sec.style.height = avail + "px";
+      } else {
+        L.DomUtil.removeClass(sec, "leaflet-control-layers-scrollbar");
+      }
+    }
+    L.Control.Layers.prototype.expand = function () {
+      orig.call(this);
+      fitSection(this);
+      if (!this._ogvResizeBound && this._map) {
+        this._ogvResizeBound = true;
+        this._map.on(
+          "resize",
+          function () {
+            if (
+              L.DomUtil.hasClass(
+                this._container,
+                "leaflet-control-layers-expanded",
+              )
+            )
+              fitSection(this);
+          },
+          this,
+        );
+      }
+      return this;
+    };
+    L.Control.Layers.prototype.expand.__ogvPatched = true;
+  })();
+
   // ==================================================================
   // 兜底底图（全项目唯一的硬编码图层）
   // ==================================================================

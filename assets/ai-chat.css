@@ -501,44 +501,44 @@
   }
 }
 
-/* ── 右下角悬浮球（L.Control，自动排在图层控件上方）── */
+/* ── 右下角 AI 控件（leaflet-bar 方块，与图层控件同族，参考 tthh）── */
 .ogv-ai-fab {
-  /* Leaflet 给 .leaflet-control 自带 margin，这里只补一点点上间距，
-     让它和下面那摞图层控件看起来是一列 */
   margin-bottom: 2px;
+  opacity: 0.78;
+  transition: opacity 0.18s ease;
 }
-.ogv-ai-fab-btn {
-  width: 40px;
-  height: 40px;
+.ogv-ai-fab:hover,
+.ogv-ai-fab:focus-within {
+  opacity: 1;
+}
+/* 特异性须压过 Leaflet 的 `.leaflet-bar a` (0,1,1) */
+.ogv-ai-fab .ogv-ai-fab-btn {
+  width: 36px;
+  height: 36px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  border: 1px solid var(--c-border, #ddd);
   background: var(--c-bg, #fff);
   color: var(--c-text, #222);
-  font-size: 19px;
+  font-size: 18px;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
-  transition:
-    transform 0.12s ease,
-    box-shadow 0.12s ease;
   /* 触屏：去掉双击缩放的 300ms 等待 */
   touch-action: manipulation;
 }
-.ogv-ai-fab-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+.leaflet-touch .ogv-ai-fab .ogv-ai-fab-btn {
+  width: 44px;
+  height: 44px;
 }
-.ogv-ai-fab-btn:active {
-  transform: scale(0.94);
-  transition-duration: 0s;
+.ogv-ai-fab .ogv-ai-fab-btn:hover,
+.ogv-ai-fab .ogv-ai-fab-btn:focus {
+  background: var(--c-bg-hover, #eee);
+  color: var(--c-text, #222);
 }
-.ogv-ai-fab-btn:focus-visible {
+.ogv-ai-fab .ogv-ai-fab-btn:focus-visible {
   outline: 2px solid var(--c-green-text-strong, #3a743a);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 /* 出图面板打开时左移让位（出图面板宽 320 + right 12 + 间距 8） */

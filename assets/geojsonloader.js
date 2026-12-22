@@ -1621,92 +1621,106 @@
       var settings = loadLayerSettings(checkboxId) || {};
       var mode = colorMode[checkboxId] || settings.colorMode || "single";
       var field = fieldKey[checkboxId] || settings.colorField || "";
+      var styleOpts = {
+        colorMode: mode,
+        color: layerColorMap[checkboxId] || cfg.color,
+        field: field,
+        opacity: op,
+        icon: layerIconMap[checkboxId] || cfg.icon || "",
+        iconSize: layerIconSizeMap[checkboxId] || cfg.iconSize || 20,
+        labelEnabled: labelEnabled,
+        labelField: settings.labelField || labelFieldMap[checkboxId] || DEFAULT_LABEL_FIELD,
+        clustering: clusterEnabled,
+      };
       var adapter = apiLayerMap[checkboxId];
 
       if (adapter) {
         adapter.enable();
-        adapter.setStyle({
-          colorMode: mode,
-          color: layerColorMap[checkboxId],
-          field: field,
-          opacity: op,
-        });
+        adapter.setStyle(styleOpts);
         updateLayerItemStatus(checkboxId, "loaded");
         return;
       }
-      if (typeof window.PBDBApiLayer !== "function") {
-        console.warn("[GeoJSONLoader] 动态 API 图层适配器未加载:", checkboxId);
+      var Adapter =
+        (window.OGV_API_ADAPTERS && window.OGV_API_ADAPTERS[cfg.apiType]) ||
+        window.PBDBApiLayer;
+      if (typeof Adapter !== "function") {
+        console.warn("[GeoJSONLoader] 动态 API 图层适配器未加载:", cfg.apiType, checkboxId);
         updateLayerItemStatus(checkboxId, "error");
         apiToast("动态图层适配器未就绪");
         return;
       }
 
       var firstData = true;
-      adapter = new window.PBDBApiLayer(map, {
-        api: cfg.api,
-        checkboxId: checkboxId,
-        colorMode: mode,
-        colorField: field,
-        color: layerColorMap[checkboxId],
-        colorCluster: cfg.colorCluster || "#0b5",
-        colorPoint: cfg.colorPoint || "#f04",
-        clusterBelowZoom: cfg.clusterBelowZoom != null ? cfg.clusterBelowZoom : 6,
-        limitCluster: cfg.limitCluster != null ? cfg.limitCluster : 1500,
-        limitPoints: cfg.limitPoints != null ? cfg.limitPoints : 4000,
-        maxZoomLimit: cfg.maxZoomLimit != null ? cfg.maxZoomLimit : 5000,
-        debounceMs: cfg.debounceMs != null ? cfg.debounceMs : 250,
-        timeoutMs: cfg.timeoutMs != null ? cfg.timeoutMs : 8000,
-        opacity: op,
-        source: cfg.source || "",
-        sourceShort: cfg.sourceShort || cfg.source || "",
-        onData: function (features, meta, clustered) {
-          updateLayerItemStatus(checkboxId, "loaded");
-          updateLayerProgress(checkboxId, null);
-          if (clustered) {
-            // 聚合点不是真实采集点，不进要素缓存/索引
-            delete featureCache[checkboxId];
-            delete searchIndexMap[checkboxId];
-            var badge = document.querySelector(
-              '.layer-item[data-layer-id="' + checkboxId + '"] .ft-count',
-            );
-            if (badge) {
-              badge.textContent =
-                "(" +
-                (meta && meta.total != null ? meta.total : features.length) +
-                " 个采集点)";
-            }
-          } else {
-            features.forEach(function (f, idx) {
-              f._featureIndex = idx;
-              if (!f.properties) f.properties = {};
-              f.properties._featureIndex = idx;
-            });
-            // 视野是动态的：只更新 featureCache，供 feature-panel / 属性表使用，
-            // 不写 IDB 搜索索引，避免旧视野的索引污染后续搜索
-            featureCache[checkboxId] = features;
-            delete searchIndexMap[checkboxId];
-            updateLayerCount(checkboxId, features);
-          }
-          scheduleLegendRefresh();
-          if (firstData) {
-            firstData = false;
-            fireLoadedCallback(checkboxId);
-          }
-        },
-        onTruncated: function (meta) {
-          apiToast(
-            "当前视野数据较多，仅显示前 " + (meta && meta.returned) + " 条",
-          );
-        },
-        onError: function (err) {
-          updateLayerProgress(checkboxId, null);
-          updateLayerItemStatus(checkboxId, "error");
-          apiToast(
-            "PBDB 数据加载失败：" +
-              (err && err.message ? err.message : "网络错误"),
-          );
-        },
-      });
+      adapter = new Adapter(
+        map,
+        Object.assign(
+          {
+            api: cfg.api,
+            checkboxId: checkboxId,
+            label: cfg.name || checkboxId,
+            colorField: field,
+            colorCluster: cfg.colorCluster || "",
+            colorPoint: cfg.colorPoint || cfg.color || "",
+            clusterBelowZoom:
+              cfg.clusterBelowZoom != null ? cfg.clusterBelowZoom : 6,
+            limitCluster: cfg.limitCluster != null ? cfg.limitCluster : 1500,
+            limitPoints: cfg.limitPoints != null ? cfg.limitPoints : 4000,
+            maxZoomLimit: cfg.maxZoomLimit != null ? cfg.maxZoomLimit : 5000,
+            debounceMs: cfg.debounceMs != null ? cfg.debounceMs : 250,
+            timeoutMs: cfg.timeoutMs != null ? cfg.timeoutMs : 8000,
+            source: cfg.source || "",
+            sourceShort: cfg.sourceShort || cfg.source || "",
+            onData: function (features, meta, clustered) {
+              updateLayerItemStatus(checkboxId, "loaded");
+              updateLayerProgress(checkboxId, null);
+              if (clustered) {
+                // 聚合点不是真实采集点，不进要素缓存/索引
+                delete featureCache[checkboxId];
+                delete searchIndexMap[checkboxId];
+                var badge = document.querySelector(
+                  '.layer-item[data-layer-id="' + checkboxId + '"] .ft-count',
+                );
+                if (badge) {
+                  badge.textContent =
+                    "(" +
+                    (meta && meta.total != null ? meta.total : features.length) +
+                    " 个采集点)";
+                }
+              } else {
+                features.forEach(function (f, idx) {
+                  f._featureIndex = idx;
+                  if (!f.properties) f.properties = {};
+                  f.properties._featureIndex = idx;
+                });
+                // 视野是动态的：只更新 featureCache，供 feature-panel / 属性表使用，
+                // 不写 IDB 搜索索引，避免旧视野的索引污染后续搜索
+                featureCache[checkboxId] = features;
+                delete searchIndexMap[checkboxId];
+                updateLayerCount(checkboxId, features);
+              }
+              scheduleLegendRefresh();
+              if (firstData) {
+                firstData = false;
+                fireLoadedCallback(checkboxId);
+              }
+            },
+            onTruncated: function (meta) {
+              apiToast(
+                "当前视野数据较多，仅显示前 " + (meta && meta.returned) + " 条",
+              );
+            },
+            onError: function (err) {
+              updateLayerProgress(checkboxId, null);
+              updateLayerItemStatus(checkboxId, "error");
+              apiToast(
+                cfg.name + " 数据加载失败：" +
+                  (err && err.message ? err.message : "网络错误"),
+              );
+            },
+          },
+          styleOpts,
+        ),
+      );
       apiLayerMap[checkboxId] = adapter;
       layerCache[checkboxId] = adapter.layer;
       _geomTypeCache[cfg.api.split("/").pop() || checkboxId] = "point";
@@ -2061,7 +2075,7 @@
     // 确保单个图形（三角形/星/热点等）也能即时响应透明度调整。
     function applyLayerOpacity(layer, op) {
       if (!layer) return;
-      // 动态 API 图层自持基准透明度（聚合 0.25 / 点位 0.7），不能整体覆盖
+      // 动态 API 图层自持不透明度，整体重绘而不是覆盖 DOM
       if (layer._pbdbApiLayer) {
         layer._pbdbApiLayer.setOpacity(op);
         return;
@@ -2123,16 +2137,23 @@
       // 动态 API 图层：只改样式，不走静态 GeoJSON 重建
       var _apiAdapter = apiLayerMap[checkboxId];
       if (_apiAdapter) {
-        colorMode[checkboxId] = newMode;
+        if (newMode !== undefined) colorMode[checkboxId] = newMode;
         if (newMode === "single" && newColor)
           layerColorMap[checkboxId] = newColor;
         if (newMode === "field") fieldKey[checkboxId] = newField;
         if (newOpacity !== undefined) layerOpacityMap[checkboxId] = newOpacity;
+        var s = loadLayerSettings(checkboxId) || {};
         _apiAdapter.setStyle({
           colorMode: newMode,
-          color: newColor,
-          field: newField,
+          color: layerColorMap[checkboxId] || apiConfigMap[checkboxId].color,
+          field: newMode === "field" ? newField : fieldKey[checkboxId],
           opacity: newOpacity,
+          icon: layerIconMap[checkboxId] || "",
+          iconSize: layerIconSizeMap[checkboxId] || 20,
+          labelEnabled: labelEnabled,
+          labelField:
+            s.labelField || labelFieldMap[checkboxId] || DEFAULT_LABEL_FIELD,
+          clustering: clusterEnabled,
         });
         scheduleLegendRefresh();
         return;
@@ -2903,7 +2924,10 @@
           "sequential";
       const currentField =
         fieldKey[checkboxId] || defaultColorFieldMap[checkboxId] || "";
-      const currentColor = layerColorMap[checkboxId] || "#8B4513";
+      const currentColor =
+        layerColorMap[checkboxId] ||
+        (apiConfigMap[checkboxId] && apiConfigMap[checkboxId].color) ||
+        "#8B4513";
       const defaultLabelField =
         labelFieldMap[checkboxId] || DEFAULT_LABEL_FIELD;
       const currentIconSize = layerIconSizeMap[checkboxId] || 20;
@@ -3071,14 +3095,14 @@
       }
 
       function showDialog(fields, featuresData, userLabelField) {
-        // 判断是否为点要素图层（仅点图层显示图标设置）；API 图层无图标设置
+        // 判断是否为点要素图层（仅点图层显示图标设置）；API 图层统一走点样式
         var isPointLayer =
-          !apiCfg &&
-          featuresData &&
-          featuresData.some(function (f) {
-            var t = ((f.geometry && f.geometry.type) || "").toLowerCase();
-            return t === "point" || t === "multipoint";
-          });
+          !!apiCfg ||
+          (featuresData &&
+            featuresData.some(function (f) {
+              var t = ((f.geometry && f.geometry.type) || "").toLowerCase();
+              return t === "point" || t === "multipoint";
+            }));
 
         _layerDialogData = {
           checkboxId: checkboxId,

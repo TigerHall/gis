@@ -1758,3 +1758,84 @@ body.sidebar-pinned .layer-trigger {
 .leaflet-control-layers button {
   cursor: pointer;
 }
+
+/* ========== Leaflet 原生控件暗色适配 ==========
+   Leaflet 1.9 写死白底/黑图标，深色主题下必须整体接管；
+   统一复用本文件的 --c-* 变量，浅色主题保持 Leaflet 原生外观。 */
+[data-theme="dark"] .leaflet-bar,
+[data-theme="dark"] .leaflet-control-layers,
+[data-theme="dark"] .leaflet-control-layers-expanded,
+[data-theme="dark"] .leaflet-control-scale-line,
+[data-theme="dark"] .leaflet-control-attribution,
+[data-theme="dark"] .leaflet-popup-content-wrapper,
+[data-theme="dark"] .leaflet-popup-tip,
+[data-theme="dark"] .leaflet-tooltip {
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+[data-theme="dark"] .leaflet-bar a,
+[data-theme="dark"] .leaflet-bar a:hover,
+[data-theme="dark"] .leaflet-bar a:focus {
+  background: var(--c-bg);
+  color: var(--c-text);
+  border-bottom-color: var(--c-border-str);
+}
+[data-theme="dark"] .leaflet-bar a:hover,
+[data-theme="dark"] .leaflet-bar a:focus {
+  background: var(--c-bg-hover);
+}
+[data-theme="dark"] .leaflet-control-layers {
+  background: rgba(17, 17, 17, 0.88);
+}
+[data-theme="dark"] .leaflet-control-layers-expanded {
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+[data-theme="dark"] .leaflet-control-layers-separator {
+  border-top-color: var(--c-border);
+}
+[data-theme="dark"] .leaflet-control-layers-scrollbar {
+  scrollbar-color: var(--c-border-str) var(--c-bg);
+}
+[data-theme="dark"] .leaflet-control-layers-selector {
+  accent-color: auto;
+}
+[data-theme="dark"] .leaflet-touch .leaflet-bar,
+[data-theme="dark"] .leaflet-touch .leaflet-control-layers {
+  border-color: var(--c-border-str);
+}
+/* layers.svg 为黑色 stroke，作为 background-image 无法继承 currentColor */
+[data-theme="dark"] .leaflet-control-layers-toggle {
+  filter: invert(0.72);
+}
+[data-theme="dark"] .leaflet-control-scale-line {
+  border-color: var(--c-border-str);
+}
+[data-theme="dark"] .leaflet-control-attribution {
+  background: rgba(17, 17, 17, 0.75);
+  color: var(--c-text-alt);
+}
+[data-theme="dark"] .leaflet-control-attribution a {
+  color: var(--c-green-text);
+}
+[data-theme="dark"] .leaflet-popup-content-wrapper,
+[data-theme="dark"] .leaflet-popup-tip {
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
+}
+[data-theme="dark"] .leaflet-popup-close-button {
+  color: var(--c-text-alt);
+}
+[data-theme="dark"] .leaflet-popup-close-button:hover {
+  color: var(--c-text);
+}
+[data-theme="dark"] .leaflet-tooltip-top:before,
+[data-theme="dark"] .leaflet-tooltip-bottom:before,
+[data-theme="dark"] .leaflet-tooltip-left:before,
+[data-theme="dark"] .leaflet-tooltip-right:before {
+  border-color: var(--c-bg);
+}
+/* 展开列表高度兜底：防止同角控件叠加时冲出视口 */
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}

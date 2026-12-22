@@ -7,6 +7,11 @@
   white-space: nowrap;
   user-select: none;
 }
+[data-theme="dark"] .leaflet-mouse-position {
+  background: rgba(17, 17, 17, 0.85);
+  color: var(--c-text, #eee);
+  border: 1px solid var(--c-border, #333);
+}
 
 /* 启用全屏/安装时，整个控件悬停变色提示可点击 */
 .leaflet-mouse-position[title] {
@@ -14,7 +19,7 @@
 }
 
 .leaflet-mouse-position[title]:hover {
-  color: #4a8c4a;
+  color: var(--c-green-text-strong, #4a8c4a);
 }
 
 /* ========== iOS 安装引导提示（底部滑出） ========== */
