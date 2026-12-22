@@ -1781,15 +1781,6 @@
         enableApiLayer(checkboxId);
         return;
       }
-      // 根据优先级计算回退路径
-      var localFallback = null;
-      if (filePath.startsWith("http")) {
-        // 主路径是 COS → 回退到本地
-        localFallback = window.geoJsonBasePath + filePath.split("/").pop();
-      } else {
-        // 主路径是本地 → 回退到 COS
-        localFallback = window.geoJsonCosPath + filePath.split("/").pop();
-      }
       if (layerCache[checkboxId]) {
         layerCache[checkboxId].addTo(map);
         scheduleLegendRefresh();
@@ -1955,37 +1946,16 @@
       fetchGzGeoJSON(filePath, onProgress)
         .then(onDataLoaded)
         .catch(function (error) {
-          if (localFallback) {
-            console.warn(
-              "[GeoJSONLoader] 主路径加载失败，回退备选路径:",
-              filePath,
-            );
-            fetchGzGeoJSON(localFallback, onProgress)
-              .then(onDataLoaded)
-              .catch(function (err) {
-                console.error("GeoJSON加载失败：", err);
-                updateLayerProgress(checkboxId, null);
-                updateLayerItemStatus(checkboxId, "error");
-                var cb2 = document.getElementById(checkboxId);
-                if (cb2) {
-                  cb2.checked = false;
-                  cb2.style.background = "#fff";
-                }
-                syncSelectAllStatus();
-                isMapZooming = false;
-              });
-          } else {
-            console.error("GeoJSON加载失败：", error);
-            updateLayerProgress(checkboxId, null);
-            updateLayerItemStatus(checkboxId, "error");
-            const checkbox = document.getElementById(checkboxId);
-            if (checkbox) {
-              checkbox.checked = false;
-              checkbox.style.background = "#fff";
-            }
-            syncSelectAllStatus();
-            isMapZooming = false;
+          console.error("GeoJSON加载失败：", error);
+          updateLayerProgress(checkboxId, null);
+          updateLayerItemStatus(checkboxId, "error");
+          const checkbox = document.getElementById(checkboxId);
+          if (checkbox) {
+            checkbox.checked = false;
+            checkbox.style.background = "#fff";
           }
+          syncSelectAllStatus();
+          isMapZooming = false;
         });
     }
 
@@ -3478,18 +3448,7 @@
           features: featureCache[checkboxId] || [],
         });
       } else if (filePath) {
-        function doFetch(p) {
-          fetchGzGeoJSON(p).then(loadFieldsAndShow);
-        }
-        if (filePath.startsWith("http")) {
-          fetchGzGeoJSON(filePath)
-            .then(loadFieldsAndShow)
-            .catch(function () {
-              doFetch(window.geoJsonBasePath + fileName);
-            });
-        } else {
-          doFetch(filePath);
-        }
+        fetchGzGeoJSON(filePath).then(loadFieldsAndShow);
       } else if (userLayerGeoJson[checkboxId]) {
         loadFieldsAndShow(userLayerGeoJson[checkboxId].geoJsonData);
       } else {
@@ -3780,7 +3739,7 @@
         var checkboxId = "layer_" + stableName;
         var fullPath = isApi
           ? layerConfig.api
-          : window.geoJsonPrimaryPath + layerConfig.file;
+          : window.geoJsonBasePath + layerConfig.file;
         var fileName = isApi
           ? layerConfig.downloadName || (layerConfig.api || "").split("/").pop()
           : layerConfig.file;

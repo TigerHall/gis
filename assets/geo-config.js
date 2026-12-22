@@ -90,7 +90,7 @@
  * 📌 如何添加一个新图层
  * ==========================================================
  *
- * 1. 把 xxx.geojson.gz 放进 assets/geojson/（或传到 COS 同前缀下）
+ * 1. 把 xxx.geojson.gz 放进 assets/geojson/
  *    —— 压缩必须用 gzip，GzIdbLoader 只认 .gz
  * 2. 在 ③ 的某个分组 layers 数组里加一项：
  *      { name: "地幔柱", file: "plumes.geojson", color: "#E63946" }
@@ -705,13 +705,6 @@
   // ② 路径配置
   // ==================================================================
   window.geoJsonBasePath = "./assets/geojson/";
-  window.geoJsonCosPath =
-    "https://dupal-1258052757.cos.ap-shanghai.myqcloud.com/assets/geojson/";
-
-  // dupal.cn 本身就是 COS 静态域名，相对路径即 COS 路径且走 CDN 加速
-  // 因此始终优先使用相对路径，加载失败时回退到 COS 直连 URL
-  window.geoJsonPrimaryPath = window.geoJsonBasePath;
-  window.geoJsonFallbackPath = window.geoJsonCosPath;
 
   // ==================================================================
   // ③ 图层清单
